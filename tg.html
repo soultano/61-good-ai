@@ -364,7 +364,7 @@ async function go(to,btn){const t=L(),f=S.form;readForm();S.err="";
     if(to==="tdone"&&(f.name.length<2||f.subject.length<2))return fail(t.badForm);
     btn.disabled=true;
     const body=to==="sdone"?{role:"student",name:f.name,grade:f.grade,letter:f.letter,interests:[...S.ints]}:{role:"teacher",name:f.name,subject:f.subject};
-    let r;try{r=await api("register",body)}catch(e){r={}}
+    let r;try{r=await api("register",{...body,src:(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""})}catch(e){r={}}
     if(r.ok||r.error==="already_registered"){haptic("success");applyMe({user:r.user,admin:r.admin??S.admin});return}
     btn.disabled=false;return fail(t.errP);
   }

@@ -1,6 +1,6 @@
 // POST {initData, role, name, grade?, subject?, interests?}
 // Students are active right away; teachers wait for an administrator.
-const { auth, getUser, saveUser, kv, tg, isAdmin, ADMIN_IDS, pub, send } = require("./_lib");
+const { auth, getUser, saveUser, kv, tg, isAdmin, ADMIN_IDS, pub, send, cleanSrc } = require("./_lib");
 
 const LETTERS = "АБВГДЕЖЗИКЛМНОПРСТ";
 const clean = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -19,6 +19,13 @@ module.exports = async (req, res) => {
 
   const u = { id: tgUser.id, role, name, createdAt: Date.now(),
     tg: { username: tgUser.username || null, first_name: tgUser.first_name || "", last_name: tgUser.last_name || "" } };
+  // Source: the bot's first-touch /start payload, else the Mini App's startapp parameter.
+  const src = cleanSrc(await kv("GET", `src:${tgUser.id}`)) || cleanSrc(body.src);
+  if (src) {
+    u.src = src;
+    if (src[0] === "t") u.refTeacher = src.slice(1);
+    else if (src.startsWith("m_")) { const m = JSON.parse(await kv("GET", `mission:${src.slice(2)}`) || "null"); if (m) u.refTeacher = String(m.authorId); }
+  }
   if (role === "student") {
     const num = parseInt(body.grade, 10), letter = clean(body.letter, 1).toUpperCase();
     if (!(num >= 1 && num <= 11) || !LETTERS.includes(letter) || !letter) return send(res, 400, { error: "bad_grade" });

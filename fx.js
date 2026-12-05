@@ -20,22 +20,39 @@
     tree: '<path d="M12 22v-6"/><path class="m" d="M12 16a6 6 0 0 0 6-6 6 6 0 0 0-3-5.2A3 3 0 0 0 12 2a3 3 0 0 0-3 2.8A6 6 0 0 0 6 10a6 6 0 0 0 6 6Z"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path class="m" d="m9 12 2 2 4-4"/>',
     teacher: '<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M12 15v6M8 21h8"/><path class="m" d="M7 11l3-3 2 2 4-4"/>',
-    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path class="m" d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2"/>'
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path class="m" d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2"/>',
+    school: '<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><path class="m" d="M12 5V2h3.5"/>',
+    heart: '<path class="m" d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9Z"/>',
+    map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z"/><path d="M9 4v14M15 6v14"/><circle class="m" cx="18" cy="9" r="1.4"/>',
+    palette: '<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2 0-1.5-1.5-2 0-3h2a5 5 0 0 0 5-5c0-4.4-4-8-9-8Z"/><g class="m"><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></g>',
+    robot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V5M9 17h6"/><circle class="m" cx="12" cy="3.5" r="1.3"/><g class="eye"><path d="M9 12.5v1M15 12.5v1"/></g>',
+    camera: '<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle class="m" cx="12" cy="13" r="3.5"/>',
+    sprout: '<path d="M12 21v-9"/><g class="m"><path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6Z"/><path d="M12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5Z"/></g>',
+    send: '<g class="m"><path d="M22 2 15 22l-4-9-9-4Z"/><path d="M22 2 11 13"/></g>',
+    sliders: '<path d="M4 6h16M4 12h16M4 18h16"/><g class="m"><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></g>',
+    wand: '<path d="m4 20 12-12M14 6l4 4"/><path class="m" d="M19 2v3M17.5 3.5h3M7 3v2M6 4h2M20 13v2M19 14h2"/>',
+    pointer: '<path class="m" d="m9 9 11 4-5 2-2 5Z"/><path d="M3 9h2M9 3v2M4.8 4.8l1.4 1.4"/>',
+    star: '<path class="m" d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9Z"/>',
+    layers: '<path d="m12 2 10 5-10 5L2 7Z"/><g class="m"><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></g>',
+    rocket: '<g class="m"><path d="M12 16c-2-2-3-5.5-3-9a3 3 0 0 1 6 0c0 3.5-1 7-3 9Z"/><path d="M9 12l-3 2 1 4 3-2M15 12l3 2-1 4-3-2"/></g><path d="M11 20v2M13 20v2"/>',
+    flag: '<path d="M5 22V3"/><path class="m" d="M5 4h12l-2 4 2 4H5"/>',
+    gem: '<path d="M6 3h12l4 6-10 12L2 9Z"/><path class="m" d="M2 9h20M12 21 8 9l4-6 4 6Z"/>',
+    chart: '<path d="M3 3v18h18"/><path class="m" d="m7 15 4-4 3 3 5-6"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><g class="m"><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z"/></g>'
   };
   document.querySelectorAll("[data-ic]").forEach(el => {
     const d = I[el.dataset.ic];
     if (!d) return;
     el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
     el.querySelectorAll("path,circle,rect").forEach(n => n.setAttribute("pathLength", "1"));
-    const card = el.closest(".reveal");
-    if (!card) el.classList.add("in");
+    if (!el.closest(".reveal")) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("in")));
   });
 
   // Small illustrations, drawn in brand colours
   const V = {
-    teach: '<svg viewBox="0 0 160 90"><rect x="18" y="10" width="92" height="58" rx="8" fill="#1F1A45" stroke="#41D3FF" stroke-width="2"/><path d="M32 30h44M32 42h30M32 54h52" stroke="#A9A3C9" stroke-width="4" stroke-linecap="round" class="ln"/><circle cx="98" cy="22" r="6" fill="#C8FF3D" class="tw"/><path d="M64 68v14M50 84h28" stroke="#41D3FF" stroke-width="3" stroke-linecap="round"/><circle cx="134" cy="44" r="11" fill="#F4F2FF"/><path d="M118 88c0-12 7-20 16-20s16 8 16 20" fill="#41D3FF"/><path d="M122 60l-12-14" stroke="#F4F2FF" stroke-width="4" stroke-linecap="round" class="arm"/></svg>',
+    teach: '<svg viewBox="0 0 160 90"><rect x="18" y="10" width="92" height="58" rx="8" fill="#1F1A45" stroke="#41D3FF" stroke-width="2"/><path d="M32 30h44M32 42h30M32 54h52" stroke="#A9A3C9" stroke-width="4" stroke-linecap="round" class="ln"/><circle cx="98" cy="22" r="6" fill="#C8FF3D" class="tw"/><path d="M64 68v14M50 84h28" stroke="#41D3FF" stroke-width="3" stroke-linecap="round"/><circle cx="134" cy="44" r="11" style="fill:var(--fig)"/><path d="M118 88c0-12 7-20 16-20s16 8 16 20" fill="#41D3FF"/><path d="M122 60l-12-14" style="stroke:var(--fig)" stroke-width="4" stroke-linecap="round" class="arm"/></svg>',
     bot: '<svg viewBox="0 0 160 90"><rect x="40" y="14" width="96" height="30" rx="14" fill="#7C5CFF" class="b1"/><rect x="24" y="52" width="80" height="26" rx="13" fill="#2A2357" class="b2"/><circle cx="58" cy="29" r="3" fill="#fff"/><circle cx="70" cy="29" r="3" fill="#fff"/><circle cx="82" cy="29" r="3" fill="#fff"/><path d="M38 65h40" stroke="#A9A3C9" stroke-width="4" stroke-linecap="round"/><g transform="translate(120 52)"><rect width="28" height="28" rx="7" fill="#C8FF3D"/><g transform="scale(1.1667)"><path d="M13.13 5.6A6.5 6.5 0 1 0 18.4 13.13H14.5" fill="none" stroke="#16132B" stroke-width="3.5" stroke-linecap="round"/><circle cx="17.32" cy="8.27" r="2.25" fill="#16132B"/></g></g></svg>',
-    kid: '<svg viewBox="0 0 160 90"><circle cx="62" cy="36" r="12" fill="#F4F2FF"/><path d="M42 90c0-16 9-28 20-28s20 12 20 28" fill="#C8FF3D"/><path d="M76 66l14-30" stroke="#F4F2FF" stroke-width="5" stroke-linecap="round" class="arm2"/><circle cx="92" cy="30" r="5" fill="#F4F2FF"/><g class="pop"><circle cx="122" cy="34" r="20" fill="#C8FF3D"/><path d="m113 34 6 6 12-12" fill="none" stroke="#16132B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="146" cy="14" r="3" fill="#FFC83D" class="tw"/><circle cx="104" cy="10" r="2.5" fill="#FF5FA2" class="tw d2"/><circle cx="150" cy="58" r="2" fill="#41D3FF" class="tw d3"/></svg>',
+    kid: '<svg viewBox="0 0 160 90"><circle cx="62" cy="36" r="12" style="fill:var(--fig)"/><path d="M42 90c0-16 9-28 20-28s20 12 20 28" fill="#C8FF3D"/><path d="M76 66l14-30" style="stroke:var(--fig)" stroke-width="5" stroke-linecap="round" class="arm2"/><circle cx="92" cy="30" r="5" style="fill:var(--fig)"/><g class="pop"><circle cx="122" cy="34" r="20" fill="#C8FF3D"/><path d="m113 34 6 6 12-12" fill="none" stroke="#16132B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="146" cy="14" r="3" fill="#FFC83D" class="tw"/><circle cx="104" cy="10" r="2.5" fill="#FF5FA2" class="tw d2"/><circle cx="150" cy="58" r="2" fill="#41D3FF" class="tw d3"/></svg>',
     school: '<svg viewBox="0 0 300 260"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2357"/><stop offset="1" stop-color="#1C1838"/></linearGradient></defs><ellipse cx="150" cy="238" rx="140" ry="14" fill="#7C5CFF" opacity=".18"/><rect x="40" y="90" width="220" height="146" rx="6" fill="url(#sg)" stroke="rgba(255,255,255,.12)"/><path d="M28 96 150 40l122 56Z" fill="#2F2766" stroke="rgba(255,255,255,.12)"/><circle cx="150" cy="74" r="14" fill="#C8FF3D"/><text x="150" y="79.5" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="14" fill="#16132B">61</text><g class="wins"></g><rect x="132" y="190" width="36" height="46" rx="4" fill="#0D0B1E" stroke="rgba(255,255,255,.15)"/><circle cx="160" cy="214" r="2" fill="#C8FF3D"/><path d="M150 40V16" stroke="#A9A3C9" stroke-width="2"/><path d="M150 16h22l-5 6 5 6h-22" fill="#7C5CFF"/><circle cx="232" cy="26" r="5" fill="#C8FF3D" class="tw"/><circle cx="60" cy="44" r="3" fill="#41D3FF" class="tw d2"/><circle cx="270" cy="70" r="2.5" fill="#FF5FA2" class="tw d3"/></svg>'
   };
   document.querySelectorAll("[data-vg]").forEach(el => {
@@ -61,7 +78,7 @@
     const n = innerWidth < 600 ? 26 : 48;
     for (let i = 0; i < n; i++) {
       const s = 1 + rnd() * 2.4, lime = rnd() < 0.35;
-      h += `<i style="left:${(rnd() * 100).toFixed(2)}%;top:${(rnd() * 100).toFixed(2)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;background:${lime ? "#C8FF3D" : "#F4F2FF"};animation-delay:${(rnd() * 6).toFixed(2)}s;animation-duration:${(3 + rnd() * 4).toFixed(2)}s"></i>`;
+      h += `<i style="left:${(rnd() * 100).toFixed(2)}%;top:${(rnd() * 100).toFixed(2)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;background:${lime ? "var(--lime)" : "var(--star)"};animation-delay:${(rnd() * 6).toFixed(2)}s;animation-duration:${(3 + rnd() * 4).toFixed(2)}s"></i>`;
     }
     st.innerHTML = h;
   }
@@ -91,6 +108,22 @@
   };
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+
+  // Light / dark theme, remembered between visits
+  const tb = document.getElementById("theme"), tc = document.getElementById("tc"), root = document.documentElement;
+  const setTheme = t => {
+    root.dataset.theme = t;
+    if (tc) tc.content = t === "light" ? "#F6F4FF" : "#0D0B1E";
+    if (tb) tb.setAttribute("aria-pressed", t === "light");
+  };
+  setTheme(root.dataset.theme === "light" ? "light" : "dark");
+  if (tb) tb.addEventListener("click", () => {
+    const t = root.dataset.theme === "light" ? "dark" : "light";
+    root.classList.add("swap");
+    setTheme(t);
+    try { localStorage.setItem("theme", t); } catch (e) {}
+    setTimeout(() => root.classList.remove("swap"), 500);
+  });
 
   // Cards light up where the pointer is
   if (matchMedia("(hover: hover)").matches) {

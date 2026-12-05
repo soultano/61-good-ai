@@ -7,7 +7,7 @@
 <meta name="description" content="61 GOOD AI — умная платформа школьной жизни: кружки, события, GOOD-миссии и персональный AI-агент.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0D0B1E">
+<meta name="theme-color" content="#0D0B1E" id="tc">
 <meta property="og:title" content="61 GOOD AI">
 <meta property="og:description" content="Добро — твоё. Подсказка — от AI. Платформа школьной жизни школы №61.">
 <meta property="og:image" content="https://goodai.uz/brand/og-image.png">
@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,6 +25,7 @@
   <div class="links">
     <a href="#about" data-i18n="nav.about"></a><a href="#how" data-i18n="nav.how"></a><a href="#ours" data-i18n="nav.ours"></a><a href="#school" data-i18n="nav.school"></a><a href="#roadmap" data-i18n="nav.roadmap"></a>
   </div>
+  <button class="theme" id="theme" type="button" aria-label="Светлая или тёмная тема"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
   <div class="langs"><button data-lang="uz">UZ</button><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
   <a class="btn pri demo-link" href="https://t.me/goodaiuz_bot" target="_blank" rel="noopener" data-i18n="nav.demo"></a>
 </div><i class="prog" aria-hidden="true"></i></nav>
@@ -35,7 +37,7 @@
       <h1 data-i18n="hero.title"></h1>
       <p class="sub" data-i18n="hero.sub"></p>
       <div class="ctas"><a class="btn pri demo-link" href="https://t.me/goodaiuz_bot" target="_blank" rel="noopener"><span data-i18n="hero.cta"></span> →</a><a class="btn sec" href="#how" data-i18n="hero.cta2"></a></div>
-      <div class="tags"><span>🏫 <b data-i18n="hero.tag1"></b></span><span>✨ <b data-i18n="hero.tag2"></b></span><span>🙌 <b data-i18n="hero.tag3"></b></span></div>
+      <div class="tags"><span><i class="ti c-sky" data-ic="school"></i><b data-i18n="hero.tag1"></b></span><span><i class="ti c-violet" data-ic="sparkle"></i><b data-i18n="hero.tag2"></b></span><span><i class="ti c-pink" data-ic="heart"></i><b data-i18n="hero.tag3"></b></span></div>
     </div>
     <div class="stage"><div class="orbit" aria-hidden="true"><i></i></div><div class="orbit o2" aria-hidden="true"><i></i></div>
     <div class="fl f1" aria-hidden="true">+40 ⚡</div><div class="fl f2" aria-hidden="true"><img src="/brand/logo-mark.svg" alt=""></div><div class="fl f3" aria-hidden="true">🏆 7«Б» #1</div><div class="fl f4" aria-hidden="true">✓</div>
@@ -43,10 +45,10 @@
       <div class="s-top"><span class="hi">Salom, Aziz 👋</span><span class="pill">⚡ 240 GOOD</span></div>
       <div class="ai-card"><small>AI · FOR YOU</small><p>Media Club — 4 joy qoldi, bugun 15:00</p></div>
       <div class="chips"><i class="on">🔥 All</i><i>⚽ Sport</i><i>💻 IT</i><i>🎨 Art</i></div>
-      <div class="m-card"><div class="m-ico c-lime">🎨</div><div><b>Decor crew</b><span>Fri 15:00 · 2/5</span></div><span class="gp">+30</span></div>
-      <div class="m-card"><div class="m-ico c-violet">🤖</div><div><b>Robotics</b><span>Mon · Room 210</span></div><span class="gp">JOIN</span></div>
-      <div class="m-card"><div class="m-ico c-sky">📸</div><div><b>Photo report</b><span>Sat · 3 spots</span></div><span class="gp">+20</span></div>
-      <div class="m-card"><div class="m-ico c-pink">🌱</div><div><b>Eco Saturday</b><span>Crew · 6/10</span></div><span class="gp">+40</span></div>
+      <div class="m-card"><div class="m-ico c-lime" data-ic="palette"></div><div><b>Decor crew</b><span>Fri 15:00 · 2/5</span></div><span class="gp">+30</span></div>
+      <div class="m-card"><div class="m-ico c-violet" data-ic="robot"></div><div><b>Robotics</b><span>Mon · Room 210</span></div><span class="gp">JOIN</span></div>
+      <div class="m-card"><div class="m-ico c-sky" data-ic="camera"></div><div><b>Photo report</b><span>Sat · 3 spots</span></div><span class="gp">+20</span></div>
+      <div class="m-card"><div class="m-ico c-pink" data-ic="sprout"></div><div><b>Eco Saturday</b><span>Crew · 6/10</span></div><span class="gp">+40</span></div>
     </div></div></div>
   </div>
 </header>
@@ -71,18 +73,18 @@
     <div class="card reveal"><div class="ico c-violet" data-ic="clock"></div><h3 data-i18n="ours.hours.t"></h3><p data-i18n="ours.hours.d"></p></div>
     <div class="card reveal"><div class="ico c-pink" data-ic="bus"></div><h3 data-i18n="ours.bus.t"></h3><p data-i18n="ours.bus.d"></p></div>
   </div>
-  <a class="btn sec" style="margin-top:22px" target="_blank" rel="noopener" href="https://2gis.uz/tashkent/firm/70000001036679067">🗺️ <span data-i18n="ours.map"></span></a>
+  <a class="btn sec" style="margin-top:22px" target="_blank" rel="noopener" href="https://2gis.uz/tashkent/firm/70000001036679067"><i class="ti" data-ic="map"></i><span data-i18n="ours.map"></span></a>
 </div></section>
 
 <section id="how"><div class="wrap">
   <div class="kicker" data-i18n="how.kicker"></div>
   <h2 data-i18n="how.title"></h2>
   <div class="steps">
-    <div class="step reveal"><h3 data-i18n="how.s1.t"></h3><p data-i18n="how.s1.d"></p></div>
-    <div class="step reveal"><h3 data-i18n="how.s2.t"></h3><p data-i18n="how.s2.d"></p></div>
-    <div class="step reveal"><h3 data-i18n="how.s3.t"></h3><p data-i18n="how.s3.d"></p></div>
-    <div class="step reveal"><h3 data-i18n="how.s4.t"></h3><p data-i18n="how.s4.d"></p></div>
-    <div class="step reveal"><h3 data-i18n="how.s5.t"></h3><p data-i18n="how.s5.d"></p></div>
+    <div class="step reveal"><i class="sico" data-ic="send"></i><h3 data-i18n="how.s1.t"></h3><p data-i18n="how.s1.d"></p></div>
+    <div class="step reveal"><i class="sico" data-ic="sliders"></i><h3 data-i18n="how.s2.t"></h3><p data-i18n="how.s2.d"></p></div>
+    <div class="step reveal"><i class="sico" data-ic="wand"></i><h3 data-i18n="how.s3.t"></h3><p data-i18n="how.s3.d"></p></div>
+    <div class="step reveal"><i class="sico" data-ic="pointer"></i><h3 data-i18n="how.s4.t"></h3><p data-i18n="how.s4.d"></p></div>
+    <div class="step reveal"><i class="sico" data-ic="star"></i><h3 data-i18n="how.s5.t"></h3><p data-i18n="how.s5.d"></p></div>
   </div>
 </div></section>
 
@@ -142,12 +144,12 @@
   <div class="kicker" data-i18n="road.kicker"></div>
   <h2 data-i18n="road.title"></h2>
   <div class="road">
-    <div class="rm reveal"><small data-i18n="road.r1.w"></small><h3 data-i18n="road.r1.t"></h3><p data-i18n="road.r1.d"></p></div>
-    <div class="rm now reveal"><small data-i18n="road.r2.w"></small><h3 data-i18n="road.r2.t"></h3><p data-i18n="road.r2.d"></p></div>
-    <div class="rm reveal"><small data-i18n="road.r3.w"></small><h3 data-i18n="road.r3.t"></h3><p data-i18n="road.r3.d"></p></div>
-    <div class="rm reveal"><small data-i18n="road.r4.w"></small><h3 data-i18n="road.r4.t"></h3><p data-i18n="road.r4.d"></p></div>
-    <div class="rm reveal"><small data-i18n="road.r5.w"></small><h3 data-i18n="road.r5.t"></h3><p data-i18n="road.r5.d"></p></div>
-    <div class="rm reveal"><small data-i18n="road.r6.w"></small><h3 data-i18n="road.r6.t"></h3><p data-i18n="road.r6.d"></p></div>
+    <div class="rm reveal"><small data-i18n="road.r1.w"></small><i class="rico" data-ic="layers"></i><h3 data-i18n="road.r1.t"></h3><p data-i18n="road.r1.d"></p></div>
+    <div class="rm now reveal"><small data-i18n="road.r2.w"></small><i class="rico" data-ic="rocket"></i><h3 data-i18n="road.r2.t"></h3><p data-i18n="road.r2.d"></p></div>
+    <div class="rm reveal"><small data-i18n="road.r3.w"></small><i class="rico" data-ic="flag"></i><h3 data-i18n="road.r3.t"></h3><p data-i18n="road.r3.d"></p></div>
+    <div class="rm reveal"><small data-i18n="road.r4.w"></small><i class="rico" data-ic="gem"></i><h3 data-i18n="road.r4.t"></h3><p data-i18n="road.r4.d"></p></div>
+    <div class="rm reveal"><small data-i18n="road.r5.w"></small><i class="rico" data-ic="chart"></i><h3 data-i18n="road.r5.t"></h3><p data-i18n="road.r5.d"></p></div>
+    <div class="rm reveal"><small data-i18n="road.r6.w"></small><i class="rico" data-ic="globe"></i><h3 data-i18n="road.r6.t"></h3><p data-i18n="road.r6.d"></p></div>
   </div>
 </div></section>
 

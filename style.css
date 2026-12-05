@@ -346,3 +346,24 @@ footer{border-top:0;background:linear-gradient(90deg,transparent,var(--line2),tr
 @media (max-width:520px){nav .wrap{gap:10px}}
 [data-theme=light] .flow .arrow i{background-image:repeating-linear-gradient(90deg,var(--violet) 0 6px,transparent 6px 12px)}[data-theme=light] .flow .arrow i:after{border-left-color:var(--violet)}
 .logo{white-space:nowrap}@media (max-width:520px){nav .logo .n61{display:none}.logo{font-size:16px}}
+
+/* school: door opens on a party, teachers appear in glowing windows */
+.bld .door{transform-box:fill-box;transform-origin:0 50%;animation:door 9s ease-in-out infinite}
+@keyframes door{0%,45%,92%,100%{transform:scaleX(1)}55%,82%{transform:scaleX(.12)}}
+.bld .spill{opacity:0;animation:spill 9s ease-in-out infinite}
+@keyframes spill{0%,47%,90%,100%{opacity:0}57%,80%{opacity:.35}}
+.bld .kid{animation:jump .6s ease-in-out infinite alternate}
+.bld .k2{animation-delay:.2s}.bld .k3{animation-delay:.4s}
+@keyframes jump{to{transform:translateY(-4px)}}
+.bld .conf rect{animation:conf 1.4s linear infinite}
+.bld .conf rect:nth-child(2){animation-delay:.3s}.bld .conf rect:nth-child(3){animation-delay:.6s}.bld .conf rect:nth-child(4){animation-delay:.9s}.bld .conf rect:nth-child(5){animation-delay:1.1s}
+@keyframes conf{from{transform:translateY(-4px)}to{transform:translateY(40px) rotate(90deg)}}
+.win.t1,.win.t2{animation:classwin 12s ease-in-out infinite}
+.win.t2{animation-delay:-6s}
+@keyframes classwin{0%,22%,78%,100%{fill:var(--win)}30%,70%{fill:#C8FF3D;filter:drop-shadow(0 0 4px rgba(200,255,61,.8))}36%,40%,48%,52%{fill:#DFFF8A}}
+.tch{opacity:0;animation:teacher 12s ease-in-out infinite}
+.tch.t2{animation-delay:-6s}
+@keyframes teacher{0%,26%,74%,100%{opacity:0}34%,66%{opacity:1}}
+.tch .ptr{transform-box:fill-box;transform-origin:100% 100%;animation:point 1.2s ease-in-out infinite alternate}
+@keyframes point{to{transform:rotate(-20deg)}}
+.bld .flagw{transform-box:fill-box;transform-origin:0 50%;animation:flagw 2.6s ease-in-out infinite}

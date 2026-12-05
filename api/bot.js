@@ -41,10 +41,16 @@ module.exports = async (req, res) => {
       const id = ((up.message.text || "").match(/^\/start m_([0-9a-f]{12})$/) || [])[1];
       const raw = id && await kv("GET", `mission:${id}`);
       const m = raw && JSON.parse(raw);
-      await tg("sendMessage", { chat_id: up.message.chat.id,
-        text: m ? `📌 ${m.title}\n📅 ${m.date || m.when || ""}${m.time ? " " + m.time : ""} · ${m.where}\n\nОткройте, чтобы записаться · Yozilish uchun oching`
-          : "Привет! Это 61 GOOD AI — кружки, события и GOOD-миссии школы №61.\nSalom! 61 GOOD AI — 61-maktabning to‘garaklari, tadbirlari va GOOD-missiyalari.",
-        reply_markup: { inline_keyboard: [[{ text: m ? "👉 Открыть и записаться" : "🚀 Открыть 61 GOOD AI", web_app: { url: m ? `${appUrl}?m=${m.id}` : appUrl } }]] } });
+      const reply_markup = { inline_keyboard: [[{ text: m ? "👉 Открыть и записаться" : "🚀 Открыть 61 GOOD AI", web_app: { url: m ? `${appUrl}?m=${m.id}` : appUrl } }]] };
+      if (m) {
+        await tg("sendMessage", { chat_id: chat, reply_markup,
+          text: `📌 ${m.title}\n📅 ${m.date || m.when || ""}${m.time ? " " + m.time : ""} · ${m.where}\n\nОткройте, чтобы записаться · Yozilish uchun oching` });
+      } else {
+        // Welcome card with the G-Iskra logo; falls back to plain text if the image can't be sent.
+        const caption = "Привет! Это 61 GOOD AI — кружки, события и GOOD-миссии школы №61.\nДобро — твоё. Подсказка — от AI. ⚡\n\nSalom! 61 GOOD AI — 61-maktabning to‘garaklari, tadbirlari va GOOD-missiyalari.\nYaxshilik — sendan. Yo‘l — AI’dan.";
+        const r = await tg("sendPhoto", { chat_id: chat, photo: `https://${req.headers.host}/brand/welcome.jpg`, caption, reply_markup });
+        if (!r || !r.ok) await tg("sendMessage", { chat_id: chat, text: caption, reply_markup });
+      }
     }
     const cq = up.callback_query;
     if (cq && /^(ap|rj):\d+$/.test(cq.data || "")) {

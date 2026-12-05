@@ -63,7 +63,7 @@ window.I18N = {
     "road.r6.w": "Aprel 2027 →", "road.r6.t": "Butun maktab", "road.r6.d": "Barcha sinflar, hamkorlar, GOOD DROP va boshqa maktablarga chiqish.",
     "cta.title": "Bu shunchaki maktab ilovasi emas", "cta.sub": "Telegram’da allaqachon ishlayapti: botni och, ro‘yxatdan o‘t va birinchi missiyani ol.",
     "cta.btn": "@goodaiuz_bot ni ochish",
-    "foot": "61 GOOD AI · Toshkent, Yashnobod tumani, 61-maktab"
+    "foot": "© 2026 61 GOOD AI · Toshkent, Yashnobod tumani, 61-maktab"
   },
   ru: {
     "ours.map": "Открыть на карте",
@@ -128,7 +128,7 @@ window.I18N = {
     "road.r6.w": "Апрель 2027 →", "road.r6.t": "Вся школа", "road.r6.d": "Все классы, партнёры, GOOD DROP и выход на другие школы.",
     "cta.title": "Не ещё одно школьное приложение", "cta.sub": "Уже работает в Telegram: открой бота, зарегистрируйся и бери первую миссию.",
     "cta.btn": "Открыть @goodaiuz_bot",
-    "foot": "61 GOOD AI · Ташкент, Яшнабадский район, школа №61"
+    "foot": "© 2026 61 GOOD AI · Ташкент, Яшнабадский район, школа №61"
   },
   en: {
     "ours.map": "Open in maps",
@@ -193,7 +193,7 @@ window.I18N = {
     "road.r6.w": "April 2027 →", "road.r6.t": "Whole school", "road.r6.d": "All classes, partners, GOOD DROP and other schools.",
     "cta.title": "Not just another school app", "cta.sub": "Already live in Telegram: open the bot, sign up and grab your first mission.",
     "cta.btn": "Open @goodaiuz_bot",
-    "foot": "61 GOOD AI · Tashkent, Yashnobod district, School 61"
+    "foot": "© 2026 61 GOOD AI · Tashkent, Yashnobod district, School 61"
   }
 };
 

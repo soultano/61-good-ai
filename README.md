@@ -6,6 +6,7 @@
 - `/app` перенаправляет в бота (старая ссылка на прототип)
 - `tg.html`: Telegram Mini App (`/tg`), открывается из бота [@goodaiuz_bot](https://t.me/goodaiuz_bot)
 - `api/`: серверные функции Vercel
+- `brand/`: логотип «G-Искра» (SVG и PNG), аватар бота, превью ссылки. Описание в `brand/README.md`
 
 Каждый push в `main` автоматически выкатывается на https://goodai.uz (и https://61-good-ai.vercel.app).
 

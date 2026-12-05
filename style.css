@@ -16,7 +16,10 @@ em{font-style:normal;background:linear-gradient(90deg,var(--lime),var(--sky));-w
 nav{position:sticky;top:0;z-index:50;background:rgba(13,11,30,.75);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;gap:24px;height:68px}
 .logo{display:flex;align-items:center;gap:10px;font-family:Unbounded;font-weight:700;font-size:18px}
-.logo b{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--lime);color:#111;font-size:14px}
+.logo img{width:36px;height:36px;display:block;flex:none}
+.logo .n61{font:800 11px Manrope,sans-serif;padding:3px 7px;border-radius:999px;border:1.5px solid currentColor;opacity:.75}
+.foot{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.foot img{flex:none}
 .links{display:flex;gap:22px;margin-left:auto;font-size:14px;color:var(--muted)}
 .links a:hover{color:var(--text)}
 .langs{display:flex;background:var(--card);border-radius:999px;padding:3px;border:1px solid var(--line)}

@@ -1,12 +1,42 @@
 // Telegram webhook: /start opens the Mini App; admins approve/reject teachers via inline buttons.
-const { webhookSecret, readBody, tg, kv, isAdmin, decideTeacher, send } = require("./_lib");
+const { webhookSecret, readBody, tg, kv, kvPipe, isAdmin, decideTeacher, send, getUser, cleanSrc, teacherLink, stats, allUsers } = require("./_lib");
+
+const top = (o, n = 8) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `  ${k}: ${v}`).join("\n") || "  —";
+
+// /stats for admins: how many people, from where, how fast.
+async function statsText() {
+  const s = await stats();
+  const days = Object.entries(s.byDay).sort().slice(-7).map(([d, n]) => `  ${d.slice(5)}: ${n}`).join("\n") || "  —";
+  return `📊 61 GOOD AI\n\n` +
+    `Зарегистрировано: ${s.total} (цель 100)\n` +
+    `Открыли бота: ${s.botStarts}\n` +
+    `Ученики: ${s.students}\nУчителя: ${s.teachers.active} одобрено, ${s.teachers.pending} ждут\n` +
+    `За 7 дней: +${s.last7days}\n\n` +
+    `По дням:\n${days}\n\nОткуда пришли:\n${top(s.bySource)}\n\nКлассы:\n${top(s.byGrade)}`;
+}
 
 module.exports = async (req, res) => {
   if (req.headers["x-telegram-bot-api-secret-token"] !== webhookSecret()) return send(res, 401, { ok: false });
   const up = readBody(req);
   const appUrl = `https://${req.headers.host}/tg`;
   try {
-    if (up.message && /^\/start/.test(up.message.text || "")) {
+    const text = (up.message && up.message.text || "").trim(), chat = up.message && up.message.chat.id;
+    if (up.message && /^\/stats\b/.test(text)) {
+      await tg("sendMessage", { chat_id: chat, text: isAdmin(up.message.from.id) ? await statsText() : "Только для администратора." });
+    }
+    if (up.message && /^\/link\b/.test(text)) {
+      const me = await getUser(up.message.from.id);
+      if (me && me.role === "teacher" && me.status === "active") {
+        const n = (await allUsers()).filter(u => String(u.refTeacher) === String(me.id)).length;
+        await tg("sendMessage", { chat_id: chat, text: `🔗 Ваша личная ссылка для учеников:\n${teacherLink(me.id)}\n\nПо вашим ссылкам и миссиям пришло: ${n}\nОтправьте ссылку в чат класса или покажите QR на уроке.` });
+      } else {
+        await tg("sendMessage", { chat_id: chat, text: "Личная ссылка доступна одобренным учителям." });
+      }
+    }
+    if (up.message && /^\/start/.test(text)) {
+      // First touch wins: remember where this person first came from, until they register.
+      const src = cleanSrc(text.slice(6).trim());
+      await kvPipe([["SADD", "starts", chat], ...(src ? [["SET", `src:${chat}`, src, "NX"]] : [])]);
       // Invite links look like t.me/goodaiuz_bot?start=m_<id>: open the Mini App straight on that mission.
       const id = ((up.message.text || "").match(/^\/start m_([0-9a-f]{12})$/) || [])[1];
       const raw = id && await kv("GET", `mission:${id}`);

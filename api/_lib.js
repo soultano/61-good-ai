@@ -55,7 +55,7 @@ function memCmd([op, k, ...a]) {
     case "HGETALL": return [...(mem.get(k) || new Map())].flat();
     case "SISMEMBER": return (mem.get(k) || new Set()).has(String(a[0])) ? 1 : 0;
     case "GET": return mem.get(k) ?? null;
-    case "SET": mem.set(k, a[0]); return "OK";
+    case "SET": if (a[1] === "NX" && mem.has(k)) return null; mem.set(k, a[0]); return "OK";
     case "SADD": { const s = mem.get(k) || new Set(); a.forEach(x => s.add(String(x))); mem.set(k, s); return 1; }
     case "SREM": { const s = mem.get(k); if (s) a.forEach(x => s.delete(String(x))); return 1; }
     case "SMEMBERS": return [...(mem.get(k) || [])];
@@ -63,12 +63,51 @@ function memCmd([op, k, ...a]) {
   throw new Error("unsupported " + op);
 }
 
+// --- where users come from ---
+// A source is a short code from a /start or startapp payload:
+//   t<teacherId>  personal link of a teacher      m_<missionId> invite link of a mission
+//   r_<code>      any other campaign (poster, chat, channel), e.g. r_poster1, r_parents5a
+const cleanSrc = s => { s = String(s || "").trim().slice(0, 40); return /^(t\d{1,15}|m_[0-9a-f]{12}|r_[a-z0-9_]{1,30})$/.test(s) ? s : ""; };
+const teacherLink = id => `https://t.me/goodaiuz_bot?start=t${id}`;
+const campaignLink = code => `https://t.me/goodaiuz_bot?start=r_${code}`;
+
 const hash = arr => { const o = {}; for (let i = 0; i < (arr || []).length; i += 2) o[arr[i]] = arr[i + 1]; return o; };
 const getUser = async id => { const v = await kv("GET", `user:${id}`); return v ? JSON.parse(v) : null; };
 const saveUser = u => kv("SET", `user:${u.id}`, JSON.stringify(u));
 async function listPending() {
   const ids = await kv("SMEMBERS", "pending_teachers");
   return (await Promise.all(ids.map(getUser))).filter(u => u && u.status === "pending");
+}
+
+// Every registered user, read in one round trip (fine for a school: hundreds, not millions).
+async function allUsers() {
+  const ids = await kv("SMEMBERS", "users");
+  const raw = await kvPipe(ids.map(id => ["GET", `user:${id}`]));
+  return raw.filter(Boolean).map(v => JSON.parse(v));
+}
+
+// Aggregate numbers for admins: totals, funnel, sign-ups per day, classes and sources.
+async function stats() {
+  const [users, starts] = await Promise.all([allUsers(), kv("SMEMBERS", "starts")]);
+  const tz = 5 * 3600e3; // Tashkent, UTC+5
+  const day = t => new Date(t + tz).toISOString().slice(0, 10);
+  const cnt = (arr, f) => arr.reduce((o, x) => { const k = f(x); if (k) o[k] = (o[k] || 0) + 1; return o; }, {});
+  const students = users.filter(u => u.role === "student"), teachers = users.filter(u => u.role === "teacher");
+  const names = Object.fromEntries(teachers.map(u => [String(u.id), u.name]));
+  const srcLabel = u => !u.src ? "без ссылки" : u.src[0] === "t" ? `учитель: ${names[u.src.slice(1)] || u.src}`
+    : u.src.startsWith("m_") ? `миссия${u.refTeacher && names[u.refTeacher] ? " (" + names[u.refTeacher] + ")" : ""}` : u.src;
+  const since = Date.now() - 7 * 86400e3;
+  return {
+    total: users.length, botStarts: starts.length,
+    students: students.length,
+    teachers: { active: teachers.filter(u => u.status === "active").length, pending: teachers.filter(u => u.status === "pending").length, rejected: teachers.filter(u => u.status === "rejected").length },
+    last7days: users.filter(u => u.createdAt >= since).length,
+    firstAt: users.length ? Math.min(...users.map(u => u.createdAt)) : null,
+    byDay: cnt(users, u => day(u.createdAt)),
+    byGrade: cnt(students, u => u.grade),
+    bySource: cnt(users, srcLabel),
+    byTeacher: cnt(users.filter(u => u.refTeacher), u => names[u.refTeacher] || String(u.refTeacher)),
+  };
 }
 
 // Approve or reject a pending teacher; notifies the teacher in Telegram.
@@ -110,4 +149,4 @@ function auth(req, res) {
   return { user, body };
 }
 
-module.exports = { BOT_TOKEN, ADMIN_IDS, isAdmin, verifyInitData, webhookSecret, kv, kvPipe, hash, getUser, saveUser, listPending, decideTeacher, tg, pub, readBody, send, auth, storage: KV_URL ? "redis" : "memory" };
+module.exports = { cleanSrc, teacherLink, campaignLink, allUsers, stats, BOT_TOKEN, ADMIN_IDS, isAdmin, verifyInitData, webhookSecret, kv, kvPipe, hash, getUser, saveUser, listPending, decideTeacher, tg, pub, readBody, send, auth, storage: KV_URL ? "redis" : "memory" };

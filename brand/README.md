@@ -13,6 +13,8 @@
 | `icon-192.png`, `icon-512.png`, `/apple-touch-icon.png` | иконки приложения |
 | `og-image.png` | превью ссылки goodai.uz в Telegram и соцсетях |
 
-Аватар бота меняется вручную: @BotFather → /setuserpic → @goodaiuz_bot → отправить `bot-avatar.png`.
+Аватар бота ставится сам: откройте https://goodai.uz/api/setup?avatar=1 (берёт `bot-avatar.jpg`). Запасной путь: @BotFather → /setuserpic → `bot-avatar.png`.
+
+`welcome.jpg` — картинка приветствия, которую бот присылает на /start.
 
 Правила: не вращать, не замыкать кольцо, не менять искру на эмодзи, без градиентов и теней, не растягивать, lime-знак без контейнера не ставить на белый.

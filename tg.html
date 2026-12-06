@@ -7,6 +7,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/qrcode.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -103,7 +104,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
 .tabs button.on{color:var(--ink);background:var(--lime)}
 .tabs button.on .e{filter:none}
 
-.toast{position:absolute;top:18px;left:50%;transform:translate(-50%,-120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;font-size:14px;z-index:60;transition:transform .35s cubic-bezier(.2,.9,.3,1.3);white-space:nowrap}
+.toast{position:absolute;top:18px;left:50%;transform:translate(-50%,-120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;font-size:14px;z-index:60;transition:transform .35s cubic-bezier(.2,.9,.3,1.3);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 .toast.on{transform:translate(-50%,0)}
 .toast b{color:var(--lime)}
 .c-lime{background:#EFFFC8}.c-violet{background:#E7E0FF}.c-pink{background:#FFE0EE}.c-sky{background:#DDF6FF}.c-sun{background:#FFF1C9}
@@ -166,6 +167,11 @@ textarea.fld{min-height:84px;resize:vertical}
 .calg button{height:38px;border-radius:10px;background:#fff;font-weight:800;font-size:14px;position:relative}.calg button:disabled{opacity:.3;background:none}
 .calg button.td{box-shadow:inset 0 0 0 2px var(--violet)}.calg button.on{background:var(--ink);color:#fff}
 .calg button.mk:after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--pink)}
+.qrbox{background:#fff;border-radius:24px;padding:14px;box-shadow:0 2px 0 var(--soft);margin-bottom:6px}.qrbox svg{width:100%;height:auto;display:block}
+.qrt{height:5px;background:var(--soft);border-radius:5px;overflow:hidden;margin-top:8px}.qrt i{display:block;height:100%;background:var(--violet);animation:qrt linear forwards}@keyframes qrt{from{width:100%}to{width:0}}
+.sess .kid{align-items:center}.sess>.meta{font-size:12px;color:var(--muted);font-weight:700}.tcard>.kid:first-child,.tcard>.glog:first-child{border-top:0}.sess .acts{margin-left:auto;display:flex;gap:4px;flex:none}
+.sess .acts button{font-weight:800;font-size:12px;padding:8px 8px;border-radius:11px;background:var(--lime)}.sess .acts button.no{background:var(--soft)}.sess .acts button:disabled{opacity:.35}
+.glog{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--soft);font-size:13px}.glog small{display:block;color:var(--muted);font-weight:700;font-size:11px}.glog b{white-space:nowrap}.glog b.neg{color:var(--pink)}
 .acts2{display:flex;gap:8px;margin-top:10px}.acts2 button{flex:1;padding:9px;border-radius:12px;background:var(--paper);font-weight:800;font-size:13px}
 </style>
 </head>
@@ -201,7 +207,13 @@ const T = {
     tMine:"Мои миссии",tNew:"+ Новая",tNone:"Вы ещё ничего не опубликовали. Нажмите «+ Новая».",tType:["Миссия","Кружок"],tTitle:"Название",tTitlePh:"Оформить зал к празднику",tDesc:"Описание",tDescPh:"Что нужно сделать",
     tDate:"Дата",tTime:"Время",pickDate:"Выберите дату в календаре",edit:"✏️ Изменить",share:"🔗 Поделиться",invite:"🔗 Пригласить друзей",copy:"Скопировать ссылку",copied:"Ссылка скопирована ✓",del:"Удалить",delQ:"Удалить «{t}»? Записавшиеся получат уведомление.",deleted:"Удалено",save:"Сохранить",saved:"Сохранено ✓",editT:"Редактирование",spotsLow:"Мест не может быть меньше, чем уже записалось",notFound:"Ивент не найден или удалён",shareText:"Приглашаю: «{t}» · 61 GOOD AI",kidsT:"Записались",past:"Прошло",tCat:"Направление",tAge:"Возраст",tSpots:"Сколько учеников",tReward:"Награда",tWhen:"Когда",tWhenPh:"Пт 15:00",tWhere:"Где",tWherePh:"Актовый зал",tPublish:"Опубликовать",created:"Опубликовано ✓",
     tNoKids:"Пока никто не записался",tConfirm:"✓ Выполнено",tConfirmed:"Подтверждено",tSigned:"записан",tClose:"Закрыть набор",tClosed:"Набор закрыт",closedT:"Набор закрыт",
-    tRule:"Баллы начисляются только после вашего подтверждения.",sentT:"Баллы начислены ✓"},
+    tRule:"Баллы начисляются только после вашего подтверждения.",sentT:"Баллы начислены ✓",
+    startS:"▶ Начать занятие",showQR:"📷 QR занятия",liveT:"Идёт занятие",open:"Открыть",scanHint:"Ученики наводят камеру телефона на QR. Код меняется каждые 20 секунд, скриншот не сработает.",
+    hereN:"Отметились: {n}",notHere:"Записаны, но не отметились",markB:"✓ Отметить",viaHand:"вручную",endS:"Завершить занятие",endQ:"Завершить занятие? QR перестанет работать.",ended:"Занятие завершено",sessClosed:"Занятие завершено. Бонусы можно дать в течение суток.",
+    forWhat:"За что бонус",reasons:["Активность","Помощь","Результат","Творчество"],poolL:"Фонд занятия: {p} из {m} GOOD · на неделю осталось {w}",revQ:"Убрать отметку «{n}»? Баллы спишутся.",bonusOk:"Бонус начислен ✓",
+    bErr:{pool:"Фонд занятия исчерпан",student_session:"Этому ученику уже 10 GOOD за занятие",student_week:"Лимит: 20 GOOD от вас одному ученику в неделю",teacher_week:"Недельный лимит 300 GOOD исчерпан",too_late:"Прошло больше суток после занятия"},
+    scanB:"📷 Отметиться на кружке",scanTxt:"Наведи камеру на QR на экране учителя",ciOk:"✅ «{t}» · <b>+{p} GOOD</b>",ciAlready:"Ты уже отмечен ✓",ciExpired:"QR устарел, отсканируй ещё раз",ciClosed:"Занятие уже закончилось",ciBad:"Это не QR кружка",ciCapped:"Отмечено ✓ (на сегодня баллы уже были)",ciStreak:"🔥 Серия {n}: +{p} GOOD",noScan:"Открой камеру телефона и наведи на QR учителя",
+    lvlN:["Новичок","Активист","Энтузиаст","Лидер","Амбассадор","Легенда"],maxLvl:"Максимальный уровень",histG:"История GOOD",noG:"Пока нет начислений",gT:{checkin:"Посещение",streak:"Серия",bonus:"Бонус учителя",mission:"Миссия",revoke:"Отмена"}},
   uz:{o1t:"61-maktabga xush kelibsan!",o1p:"Toshkent, Yashnobod tumani. Barcha to‘garaklar, tadbirlar va GOOD-missiyalar — bitta joyda.",o1b:"🎒 Men o‘quvchiman",o1x:"🧑‍🏫 Men o‘qituvchiman",
     o2t:"Senga nima qiziq?",o2p:"Kamida 2 ta tanla — senga mos missiyalarni topamiz.",o2b:"Davom etish",interests:["Sport","IT","Ijod","Kitoblar","Media","Ekologiya","Musiqa","Fan"],
     loading:"Yuklanmoqda…",notgT:"Telegram’da oching",notgP:"Ilova maktabning @goodaiuz_bot Telegram-boti ichida ishlaydi.",notgB:"Botni ochish",
@@ -221,7 +233,13 @@ const T = {
     tMine:"Mening missiyalarim",tNew:"+ Yangi",tNone:"Hali hech narsa e’lon qilmadingiz. «+ Yangi» ni bosing.",tType:["Missiya","To‘garak"],tTitle:"Nomi",tTitlePh:"Bayram uchun zalni bezash",tDesc:"Tavsif",tDescPh:"Nima qilish kerak",
     tDate:"Sana",tTime:"Vaqt",pickDate:"Kalendardan sanani tanlang",edit:"✏️ Tahrirlash",share:"🔗 Ulashish",invite:"🔗 Do‘stlarni taklif qilish",copy:"Havolani nusxalash",copied:"Havola nusxalandi ✓",del:"O‘chirish",delQ:"«{t}» o‘chirilsinmi? Yozilganlarga xabar boradi.",deleted:"O‘chirildi",save:"Saqlash",saved:"Saqlandi ✓",editT:"Tahrirlash",spotsLow:"Joylar yozilganlardan kam bo‘lishi mumkin emas",notFound:"Tadbir topilmadi yoki o‘chirilgan",shareText:"Taklif qilaman: «{t}» · 61 GOOD AI",kidsT:"Yozilganlar",past:"O‘tdi",tCat:"Yo‘nalish",tAge:"Yosh",tSpots:"Nechta o‘quvchi",tReward:"Mukofot",tWhen:"Qachon",tWhenPh:"Juma 15:00",tWhere:"Qayerda",tWherePh:"Aktlar zali",tPublish:"E’lon qilish",created:"E’lon qilindi ✓",
     tNoKids:"Hali hech kim yozilmadi",tConfirm:"✓ Bajarildi",tConfirmed:"Tasdiqlandi",tSigned:"yozildi",tClose:"Yozilishni yopish",tClosed:"Yozilish yopilgan",closedT:"Yozilish yopildi",
-    tRule:"Ballar faqat siz tasdiqlaganingizdan keyin tushadi.",sentT:"Ballar tushdi ✓"},
+    tRule:"Ballar faqat siz tasdiqlaganingizdan keyin tushadi.",sentT:"Ballar tushdi ✓",
+    startS:"▶ Mashg‘ulotni boshlash",showQR:"📷 Mashg‘ulot QR",liveT:"Mashg‘ulot ketmoqda",open:"Ochish",scanHint:"O‘quvchilar telefon kamerasini QR’ga qaratadi. Kod har 20 soniyada yangilanadi, skrinshot ishlamaydi.",
+    hereN:"Belgilandi: {n}",notHere:"Yozilgan, lekin belgilanmagan",markB:"✓ Belgilash",viaHand:"qo‘lda",endS:"Mashg‘ulotni yakunlash",endQ:"Mashg‘ulot yakunlansinmi? QR ishlamay qoladi.",ended:"Mashg‘ulot yakunlandi",sessClosed:"Mashg‘ulot yakunlandi. Bonuslarni bir kun ichida berish mumkin.",
+    forWhat:"Bonus nima uchun",reasons:["Faollik","Yordam","Natija","Ijod"],poolL:"Mashg‘ulot fondi: {p} / {m} GOOD · haftaga qoldi {w}",revQ:"«{n}» belgisi olib tashlansinmi? Ballar qaytariladi.",bonusOk:"Bonus berildi ✓",
+    bErr:{pool:"Mashg‘ulot fondi tugadi",student_session:"Bu o‘quvchiga mashg‘ulotda 10 GOOD berildi",student_week:"Limit: bitta o‘quvchiga haftasiga 20 GOOD",teacher_week:"Haftalik 300 GOOD limiti tugadi",too_late:"Mashg‘ulotdan bir kundan ko‘p o‘tdi"},
+    scanB:"📷 To‘garakda belgilanish",scanTxt:"Kamerani o‘qituvchi ekranidagi QR’ga qarat",ciOk:"✅ «{t}» · <b>+{p} GOOD</b>",ciAlready:"Sen allaqachon belgilangansan ✓",ciExpired:"QR eskirdi, qayta skanerla",ciClosed:"Mashg‘ulot tugagan",ciBad:"Bu to‘garak QR’i emas",ciCapped:"Belgilandi ✓ (bugungi ballar olingan)",ciStreak:"🔥 Seriya {n}: +{p} GOOD",noScan:"Telefon kamerasini oching va o‘qituvchi QR’iga qarating",
+    lvlN:["Yangi","Faol","Ishqiboz","Lider","Ambassador","Afsona"],maxLvl:"Eng yuqori daraja",histG:"GOOD tarixi",noG:"Hali ballar yo‘q",gT:{checkin:"Qatnashish",streak:"Seriya",bonus:"O‘qituvchi bonusi",mission:"Missiya",revoke:"Bekor qilish"}},
   en:{o1t:"Welcome to School 61!",o1p:"Tashkent, Yashnobod district. Every club, event and GOOD mission in one place.",o1b:"🎒 I'm a student",o1x:"🧑‍🏫 I'm a teacher",
     o2t:"What are you into?",o2p:"Pick at least 2 — we'll match missions to you.",o2b:"Continue",interests:["Sports","IT","Art","Books","Media","Ecology","Music","Science"],
     loading:"Loading…",notgT:"Open in Telegram",notgP:"The app runs inside the school’s Telegram bot @goodaiuz_bot.",notgB:"Open the bot",
@@ -241,7 +259,13 @@ const T = {
     tMine:"My missions",tNew:"+ New",tNone:"You haven’t published anything yet. Tap “+ New”.",tType:["Mission","Club"],tTitle:"Title",tTitlePh:"Decorate the hall for the holiday",tDesc:"Description",tDescPh:"What needs doing",
     tDate:"Date",tTime:"Time",pickDate:"Pick a date in the calendar",edit:"✏️ Edit",share:"🔗 Share",invite:"🔗 Invite friends",copy:"Copy link",copied:"Link copied ✓",del:"Delete",delQ:"Delete “{t}”? Signed-up students will be notified.",deleted:"Deleted",save:"Save",saved:"Saved ✓",editT:"Editing",spotsLow:"Spots can’t be fewer than students already signed up",notFound:"Event not found or deleted",shareText:"Join me: “{t}” · 61 GOOD AI",kidsT:"Signed up",past:"Past",tCat:"Category",tAge:"Age",tSpots:"How many students",tReward:"Reward",tWhen:"When",tWhenPh:"Fri 15:00",tWhere:"Where",tWherePh:"Assembly hall",tPublish:"Publish",created:"Published ✓",
     tNoKids:"Nobody has signed up yet",tConfirm:"✓ Done",tConfirmed:"Confirmed",tSigned:"signed up",tClose:"Close sign-ups",tClosed:"Sign-ups closed",closedT:"Sign-ups closed",
-    tRule:"Points are added only after you confirm.",sentT:"Points sent ✓"}
+    tRule:"Points are added only after you confirm.",sentT:"Points sent ✓",
+    startS:"▶ Start session",showQR:"📷 Session QR",liveT:"Session in progress",open:"Open",scanHint:"Students point their phone camera at the QR. The code changes every 20 seconds, so a screenshot won’t work.",
+    hereN:"Checked in: {n}",notHere:"Signed up, not checked in",markB:"✓ Mark",viaHand:"by hand",endS:"End session",endQ:"End the session? The QR will stop working.",ended:"Session ended",sessClosed:"Session ended. You can still give bonuses for 24 hours.",
+    forWhat:"Bonus for",reasons:["Activity","Help","Result","Creativity"],poolL:"Session pool: {p} of {m} GOOD · left this week {w}",revQ:"Remove “{n}”’s check-in? Points will be taken back.",bonusOk:"Bonus sent ✓",
+    bErr:{pool:"Session pool is used up",student_session:"This student already got 10 GOOD this session",student_week:"Limit: 20 GOOD from you per student per week",teacher_week:"Weekly 300 GOOD limit reached",too_late:"More than 24 hours since the session"},
+    scanB:"📷 Check in at a club",scanTxt:"Point the camera at the QR on the teacher’s screen",ciOk:"✅ “{t}” · <b>+{p} GOOD</b>",ciAlready:"You’re already checked in ✓",ciExpired:"QR expired, scan again",ciClosed:"The session has ended",ciBad:"That’s not a club QR",ciCapped:"Checked in ✓ (today’s points already earned)",ciStreak:"🔥 Streak {n}: +{p} GOOD",noScan:"Open your phone camera and point it at the teacher’s QR",
+    lvlN:["Newbie","Activist","Enthusiast","Leader","Ambassador","Legend"],maxLvl:"Top level",histG:"GOOD history",noG:"No points yet",gT:{checkin:"Attendance",streak:"Streak",bonus:"Teacher bonus",mission:"Mission",revoke:"Removed"}}
 };
 const INT_E=["⚽","💻","🎨","📚","📸","🌱","🎧","🔬"];
 const COLORS=["c-lime","c-sky","c-pink","c-sun","c-violet","c-lime","c-violet","c-sky"];
@@ -288,7 +312,7 @@ function applyMe(r){
   if(!u)S.scr="role";
   else if(u.role==="teacher"&&u.status==="pending")S.scr="pending";
   else if(u.role==="teacher"&&u.status==="rejected")S.scr="rejected";
-  else{S.scr=null;if(u.role==="student")S.ints=new Set(u.interests);load()}
+  else{S.scr=null;if(u.role==="student")S.ints=new Set(u.interests);load();if(u.role==="teacher")loadSess()}
   paint();
 }
 // Missions, sign-ups and points for the current user; every action returns the fresh state.
@@ -298,18 +322,19 @@ async function load(action,extra){
   if(S.openId&&S.data){const id=S.openId;S.openId=null;openSheet(id)}
   return r;
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&!S.scr)load()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&!S.scr){load();if(S.sessOpen&&S.sess)sessCall("qr",{sid:S.sess.id}).then(()=>{render();pollSess()})}});
 
 // Back button: steps inside the sign-up flow, the admin list, the new-mission form and the bottom sheet.
 const BACK={sreg:"role",treg:"role",ints:"sreg"};
 function goBack(){
   if($("sheet").classList.contains("on"))return closeSheet();
   if(S.adminOpen){S.adminOpen=false;return paint()}
+  if(S.sessOpen)return closeSess();
   if(!S.scr&&S.tview==="new"){S.tview="list";if(S.nm.id)S.nm={...S.nm,id:undefined,title:"",desc:"",date:"",where:""};return paint()}
   if(S.scr==="sreg"&&S.me&&S.me.status==="rejected"){S.scr="rejected";return paint()}
   if(BACK[S.scr]){S.scr=BACK[S.scr];S.err="";paint()}
 }
-function syncBack(){if(!tg)return;const on=$("sheet").classList.contains("on")||S.adminOpen||!!BACK[S.scr]||(!S.scr&&S.tview==="new");on?tg.BackButton.show():tg.BackButton.hide()}
+function syncBack(){if(!tg)return;const on=$("sheet").classList.contains("on")||S.adminOpen||S.sessOpen||!!BACK[S.scr]||(!S.scr&&S.tview==="new");on?tg.BackButton.show():tg.BackButton.hide()}
 
 function setLang(l){S.lang=l;try{localStorage.setItem("lang",l)}catch(e){}document.documentElement.lang=l;
   document.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",b.dataset.l===l));
@@ -407,7 +432,7 @@ function render(){const t=L(),v=$("view"),u=S.me;
   $("tabs").style.display=showApp&&!S.adminOpen&&u.role==="student"?"":"none";
   if(!showApp)return;
   if(S.adminOpen)return renderAdmin(t,v);
-  if(u.role==="teacher")return renderTeacher(t,v);
+  if(u.role==="teacher")return S.sessOpen?renderSess(t,v):renderTeacher(t,v);
   if(!S.data){v.innerHTML=`<div class="center" style="padding-top:120px"><div class="spin"></div></div>`;return}
   $("tabs").innerHTML=["🏠","🎯","😎"].map((e,i)=>`<button class="${S.tab===i?"on":""}" data-t="${i}"><span class="e">${e}</span>${t.tabs[i]}</button>`).join("");
   const pts=S.data.points;
@@ -417,7 +442,7 @@ function render(){const t=L(),v=$("view"),u=S.me;
     const pass=it=>S.filter<0||it.cat===S.filter;
     const pick=open.find(it=>S.ints.has(it.cat)&&!it.my&&!full(it));
     const ms=open.filter(it=>it.type==="m"&&pass(it)),cs=open.filter(it=>it.type==="c"&&pass(it));
-    v.innerHTML=top+(pick?`<div class="ai"><small>${t.forYou}</small><p>${esc(pick.title)} — ${esc(whenOf(pick))}</p><button data-id="${esc(pick.id)}">${t.view} →</button></div>`:"")+
+    v.innerHTML=top+`<button class="big lime" id="scanB" style="margin-bottom:14px">${t.scanB}</button>`+(pick?`<div class="ai"><small>${t.forYou}</small><p>${esc(pick.title)} — ${esc(whenOf(pick))}</p><button data-id="${esc(pick.id)}">${t.view} →</button></div>`:"")+
     `<div class="filters"><button class="${S.filter<0?"on":""}" data-f="-1">🔥 ${t.all}</button>${CATS.map(i=>`<button class="${S.filter===i?"on":""}" data-f="${i}">${INT_E[i]} ${t.interests[i]}</button>`).join("")}</div>
     ${ms.length?`<div class="sec-t"><h3>${t.missions}</h3><small>${ms.length}</small></div>`+ms.map(itemRow).join(""):""}
     ${cs.length?`<div class="sec-t"><h3>${t.clubs}</h3><small>${cs.length}</small></div>`+cs.map(itemRow).join(""):""}
@@ -427,17 +452,20 @@ function render(){const t=L(),v=$("view"),u=S.me;
     const mine=items().filter(it=>it.my);
     v.innerHTML=top+`<div class="sec-t"><h3>${t.myM}</h3></div>`+(mine.length?mine.map(itemRow).join(""):`<p class="muted">${t.empty}</p>`);
   } else {
-    const lvl=Math.floor(pts/100),pr=pts%100,done=items().filter(it=>it.my==="done");
+    const li=lvlOf(pts),lo=LV[li],hi=LV[li+1],pr=hi?Math.round((pts-lo)/(hi-lo)*100):100,done=items().filter(it=>it.my==="done");
     const photo=TGU.photo_url&&/^https:\/\//.test(TGU.photo_url)?`<img src="${esc(TGU.photo_url)}" alt="" style="width:100%;height:100%;border-radius:30px;object-fit:cover">`:"🦊";
     v.innerHTML=`<div class="pf"><div class="av">${photo}</div><h2>${esc(u.name)}</h2><small style="color:var(--muted);font-weight:700">${fmt(t.gradeN,{g:u.grade})} · ${[...S.ints].map(i=>INT_E[i]).join(" ")}</small></div>
-    <div class="lvl"><div class="row">${t.lvl} ${lvl} <span>${pr}/100</span></div><div class="bar"><i style="width:${pr}%"></i></div><small style="opacity:.6;font-weight:700;font-size:11px">${100-pr} GOOD ${t.next}</small></div>
+    <div class="lvl"><div class="row">${t.lvl} ${li+1} · ${t.lvlN[li]} <span>${hi?pts+" / "+hi:pts}</span></div><div class="bar"><i style="width:${pr}%"></i></div><small style="opacity:.6;font-weight:700;font-size:11px">${hi?(hi-pts)+" GOOD "+t.next:t.maxLvl}</small></div>
     <div class="badges">${["🔥","🎨","👯","👑"].map((e,i)=>`<div class="${done.length<[1,3,5,10][i]?"off":""}">${e}<small>${t.badges[i]}</small></div>`).join("")}</div>
     <div class="goal"><b>${fmt(t.classN,{g:u.grade})}: ⚡ ${S.data.classPoints} GOOD</b><p>${t.classP}</p></div>
-    <div class="sec-t"><h3>${t.histT}</h3></div>${done.length?done.map(itemRow).join(""):`<p class="muted">${t.noHist}</p>`}`;
+    <div class="sec-t"><h3>${t.histT}</h3></div>${done.length?done.map(itemRow).join(""):`<p class="muted">${t.noHist}</p>`}
+    <div class="sec-t"><h3>${t.histG}</h3></div><div class="tcard">${!S.hist?`<div class="spin"></div>`:S.hist.length?S.hist.map(e=>`<div class="glog"><div>${esc(t.gT[e.type]||e.type)}${e.reason?" · "+esc(e.reason):""}<small>${esc(e.title||"")} · ${df({day:"numeric",month:"short"},new Date(e.t))}</small></div><b class="${e.a<0?"neg":""}">${e.a>0?"+":""}${e.a}</b></div>`).join(""):`<p class="muted">${t.noG}</p>`}</div>`;
+    if(!S.hist&&!S.histLoading){S.histLoading=true;api("attend",{action:"history"}).then(r=>{S.hist=r.log||[];S.histLoading=false;if(S.tab===2)render()}).catch(()=>{S.histLoading=false})}
   }
 }
 $("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;S.tab=+b.dataset.t;tick();render();$("view").scrollTop=0};
 $("view").onclick=e=>{if(!S.me||S.me.role!=="student"||S.adminOpen)return;
+  if(e.target.closest("#scanB")){scan();return}
   const f=e.target.closest("[data-f]");if(f){S.filter=+f.dataset.f;render();return}
   const it=e.target.closest("[data-id]");if(it)openSheet(it.dataset.id);
 };
@@ -481,6 +509,7 @@ function calHTML(sel){const c=S.cal,first=new Date(c.y,c.m,1),td=today();
 function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
   if(!S.cal){const d=m.date?new Date(m.date+"T00:00"):new Date();S.cal={y:d.getFullYear(),m:d.getMonth()}}
   let h=`<div class="top"><div><small>${t.tSub}</small><h2>${fmt(t.tHiN,{n:S.me.name.split(" ")[0]})}</h2></div>${S.admin?`<button class="gp" id="toA">${t.admBtn}</button>`:""}</div>
+  ${S.sess&&S.sess.open?`<div class="ai"><small>🔴 ${t.liveT}</small><p>${esc(S.sess.title)} · ${fmt(t.hereN,{n:S.sess.here.length})}</p><button id="liveB">${t.open} →</button></div>`:""}
   <div class="seg" style="margin-bottom:14px"><button data-tv="list" class="${S.tview==="list"?"on":""}">${t.tMine}</button><button data-tv="new" class="${S.tview==="new"?"on":""}">${m.id?t.editT:t.tNew}</button></div>`;
   if(S.tview==="new"){
     h+=`<div class="tcard">
@@ -499,13 +528,15 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
   else if(!mine.length){h+=`<p class="muted">${t.tNone}</p>`}
   else{
     h+=mine.map(it=>`<div class="tcard"><div class="hd"><div class="ic ${COLORS[it.cat]}">${it.emoji}</div><div><b>${esc(it.title)}</b><div class="meta">${isPast(it)?"⏱ "+t.past+" · ":""}${esc(whenOf(it))} · ${esc(it.where)} · ${it.count}/${it.spots}${it.type==="m"?" · +"+it.gp+" GOOD":""}</div></div></div>`+
-      `<div class="acts2"><button data-ed="${esc(it.id)}">${t.edit}</button><button data-sh="${esc(it.id)}">${t.share}</button></div>`+
+      `<div class="acts2">${it.type==="c"?`<button data-ss="${esc(it.id)}" style="background:var(--lime)">${S.sess&&S.sess.open&&S.sess.mid===it.id?t.showQR:t.startS}</button>`:""}<button data-ed="${esc(it.id)}">${t.edit}</button><button data-sh="${esc(it.id)}">${t.share}</button></div>`+
       (it.kids.length?`<p class="meta" style="margin-top:10px">${t.kidsT}: ${it.kids.length}</p>`+it.kids.map(k=>`<div class="kid"><span class="ka">🎒</span><div><b>${esc(k.name)}</b><small>${esc(k.grade)}${k.username?" · @"+esc(k.username):""}</small></div>${
         it.type!=="m"?"":k.state==="done"?`<span class="tag done">${t.tConfirmed}</span>`:`<button class="okb" data-ok="${esc(it.id)}" data-st="${esc(k.id)}">${t.tConfirm}</button>`}</div>`).join(""):`<p class="meta" style="margin-top:8px">${t.tNoKids}</p>`)+
       `<div style="display:flex;gap:16px">${it.status==="open"?`<button class="lnk" data-close="${esc(it.id)}">${t.tClose}</button>`:`<p class="meta" style="margin-top:10px">🔒 ${t.tClosed}</p>`}<button class="lnk" style="color:var(--pink)" data-del="${esc(it.id)}">${t.del}</button></div></div>`).join("");
   }
   v.innerHTML=h;
   const ta=$("toA");if(ta)ta.onclick=openAdmin;
+  const lb=$("liveB");if(lb)lb.onclick=()=>openSess();
+  v.querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>{b.disabled=true;openSess(b.dataset.ss)});
   const keep=()=>{const g=id=>$(id)?$(id).value:"";if($("nTitle")){m.title=g("nTitle");m.desc=g("nDesc");m.time=g("nTime");m.where=g("nWhere")}};
   const re=()=>{keep();render();syncBack()};
   const blank=()=>({type:m.type,title:"",desc:"",cat:m.cat,age:m.age,spots:5,gp:m.gp||20,date:"",time:"15:00",where:""});
@@ -534,6 +565,50 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
     const go=async ok=>{if(!ok)return;const r=await load("delete",{id:it.id});if(r.ok){haptic("success");toast(t.deleted)}};
     tg&&tg.showConfirm?tg.showConfirm(q,go):go(window.confirm(q))});
 }
+// --- club sessions: the teacher shows a QR that changes every 20 s; students scan it ---
+const LV=[0,100,250,500,1000,2000];
+const lvlOf=p=>{let i=0;while(i+1<LV.length&&p>=LV[i+1])i++;return i};
+let sessTimer=null;
+async function sessCall(action,extra){const r=await api("attend",{action,...extra}).catch(()=>({}));if(r.session!==undefined)S.sess=r.session;return r}
+async function loadSess(){await sessCall("current");render()}
+// Fetches the next code right when the current one expires.
+function pollSess(){clearTimeout(sessTimer);if(!S.sessOpen||!S.sess||!S.sess.open)return;
+  sessTimer=setTimeout(async()=>{if(!S.sessOpen)return;await sessCall("qr",{sid:S.sess.id});render();pollSess()},Math.max(1500,((S.sess.qr&&S.sess.qr.ttl)||20000)+300))}
+async function openSess(mid){S.sessOpen=true;if(mid)S.sess=null;render();syncBack();
+  const r=mid?await sessCall("start",{mid}):await sessCall("qr",{sid:S.sess.id});
+  if(!r.session){S.sessOpen=false;toast(L().errP)}render();syncBack();pollSess();$("view").scrollTop=0}
+function closeSess(){S.sessOpen=false;clearTimeout(sessTimer);render();syncBack()}
+function qrSVG(text){try{const q=qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){return ""}}
+function renderSess(t,v){const s=S.sess;S.reason=S.reason||0;
+  if(!s){v.innerHTML=`<div class="spin" style="margin-top:120px"></div>`;return}
+  const sec=s.qr?Math.max(1,Math.round(s.qr.ttl/1000)):0;
+  v.innerHTML=`<div class="sess"><div class="top"><div><small>${s.open?"🔴 "+t.liveT:t.ended}</small><h2>${esc(s.title)}</h2></div><button class="gp" id="sessX">${t.backB}</button></div>
+  ${s.open?`<div class="qrbox">${qrSVG(s.qr.url)}<div class="qrt"><i style="animation-duration:${sec}s"></i></div></div><p class="rule">${t.scanHint}</p>`:`<p class="rule">${t.sessClosed}</p>`}
+  <div class="sec-t"><h3>${fmt(t.hereN,{n:s.here.length})}</h3></div>
+  ${s.canEdit&&s.here.length?`<p class="meta">${fmt(t.poolL,{p:s.poolLeft,m:s.pool,w:s.weekLeft})}</p><label class="flbl">${t.forWhat}</label><div class="cats" style="margin-bottom:10px">${t.reasons.map((n,i)=>`<button data-rs="${i}" class="${S.reason===i?"on":""}">${n}</button>`).join("")}</div>`:""}
+  <div class="tcard">${s.here.length?s.here.map(k=>`<div class="kid"><span class="ka">${k.via==="hand"?"✍️":"📱"}</span><div><b>${esc(k.name)}</b><small>${esc(k.grade||"")} · +${k.pts}${k.bonus?" · 🌟+"+k.bonus:""}${k.streak>1?" · 🔥"+k.streak:""}${k.via==="hand"?" · "+t.viaHand:""}</small></div>
+    ${s.canEdit?`<div class="acts">${s.amounts.map(a=>`<button data-bn="${esc(k.id)}" data-am="${a}" ${a>s.poolLeft||a>s.weekLeft||k.bonus+a>s.maxPer?"disabled":""}>+${a}</button>`).join("")}<button class="no" data-rv="${esc(k.id)}" data-nm="${esc(k.name)}">✕</button></div>`:""}</div>`).join(""):`<p class="muted" style="margin:0">—</p>`}</div>
+  ${s.absent.length&&s.canEdit?`<div class="sec-t"><h3>${t.notHere}</h3></div><div class="tcard">${s.absent.map(k=>`<div class="kid"><span class="ka">🎒</span><div><b>${esc(k.name)}</b><small>${esc(k.grade||"")}</small></div><div class="acts"><button data-mk="${esc(k.id)}">${t.markB}</button></div></div>`).join("")}</div>`:""}
+  ${s.open?`<button class="big" id="endS" style="margin-top:6px">${t.endS}</button>`:""}</div>`;
+  $("sessX").onclick=closeSess;
+  v.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{S.reason=+b.dataset.rs;tick();render()});
+  const act=async(btn,action,extra,ok)=>{btn.disabled=true;const r=await sessCall(action,{sid:s.id,...extra});
+    if(r.ok){haptic("success");if(ok)toast(ok)}else{haptic("error");toast(t.bErr[r.error]||t.errP)}render()};
+  v.querySelectorAll("[data-bn]").forEach(b=>b.onclick=()=>act(b,"bonus",{student:b.dataset.bn,amount:+b.dataset.am,reason:S.reason},t.bonusOk));
+  v.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>act(b,"mark",{student:b.dataset.mk}));
+  v.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{const q=plain(t.revQ,{n:b.dataset.nm});
+    const go=ok=>{if(ok)act(b,"revoke",{student:b.dataset.rv})};tg&&tg.showConfirm?tg.showConfirm(q,go):go(window.confirm(q))});
+  const eb=$("endS");if(eb)eb.onclick=()=>{const go=ok=>{if(ok){clearTimeout(sessTimer);act(eb,"end",{},t.ended)}};tg&&tg.showConfirm?tg.showConfirm(t.endQ,go):go(window.confirm(t.endQ))};
+}
+// Student: Telegram's own QR scanner; the phone camera works too (the code is a bot link).
+function scan(){const t=L();
+  if(!(tg&&tg.showScanQrPopup&&tg.isVersionAtLeast&&tg.isVersionAtLeast("6.4"))){toast(t.noScan);return}
+  tg.showScanQrPopup({text:t.scanTxt},txt=>{if(!/q_[0-9a-f]{8}_/.test(txt||""))return false;checkin(txt);return true});
+}
+async function checkin(code){const t=L();const r=await api("attend",{action:"checkin",code}).catch(()=>({}));
+  if(r.ok){haptic("success");S.hist=null;toast(r.capped?t.ciCapped:fmt(t.ciOk,{t:r.title,p:r.pts+(r.streakBonus||0)}));load()}
+  else{haptic("error");toast({already:t.ciAlready,expired:t.ciExpired,closed:t.ciClosed,bad_code:t.ciBad}[r.error]||t.errP)}}
+
 function closeSheet(){$("scrim").classList.remove("on");$("sheet").classList.remove("on");syncBack()}
 $("scrim").onclick=closeSheet;
 function toast(h){const x=$("toast");x.innerHTML=h;x.classList.add("on");setTimeout(()=>x.classList.remove("on"),2200)}

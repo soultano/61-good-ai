@@ -47,7 +47,18 @@ async function kvPipe(cmds) {
   return j.map(x => { if (x.error) throw new Error(x.error); return x.result; });
 }
 function memCmd([op, k, ...a]) {
+  if (op === "INCR") { op = "INCRBY"; a = [1]; }
+  if (op === "DECRBY") { op = "INCRBY"; a = [-Number(a[0])]; }
+  const h = () => { const x = mem.get(k) || new Map(); mem.set(k, x); return x; };
+  const l = () => { const x = mem.get(k) || []; mem.set(k, x); return x; };
   switch (op) {
+    case "EXPIRE": return 1;
+    case "HSETNX": { const x = h(); if (x.has(String(a[0]))) return 0; x.set(String(a[0]), String(a[1])); return 1; }
+    case "HINCRBY": { const x = h(), v = Number(x.get(String(a[0])) || 0) + Number(a[1]); x.set(String(a[0]), String(v)); return v; }
+    case "HDEL": return h().delete(String(a[0])) ? 1 : 0;
+    case "LPUSH": { const x = l(); a.forEach(v => x.unshift(String(v))); return x.length; }
+    case "LTRIM": mem.set(k, l().slice(Number(a[0]), Number(a[1]) === -1 ? undefined : Number(a[1]) + 1)); return "OK";
+    case "LRANGE": return l().slice(Number(a[0]), Number(a[1]) === -1 ? undefined : Number(a[1]) + 1);
     case "DEL": return mem.delete(k) ? 1 : 0;
     case "INCRBY": { const v = Number(mem.get(k) || 0) + Number(a[0]); mem.set(k, String(v)); return v; }
     case "HSET": { const h = mem.get(k) || new Map(); for (let i = 0; i < a.length; i += 2) h.set(String(a[i]), String(a[i + 1])); mem.set(k, h); return 1; }

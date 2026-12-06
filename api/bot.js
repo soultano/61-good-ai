@@ -1,18 +1,49 @@
 // Telegram webhook: /start opens the Mini App; admins approve/reject teachers via inline buttons.
 const { webhookSecret, readBody, tg, kv, kvPipe, isAdmin, decideTeacher, send, getUser, cleanSrc, teacherLink, stats, allUsers } = require("./_lib");
+const A = require("./_attend");
 
 const top = (o, n = 8) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `  ${k}: ${v}`).join("\n") || "  —";
 
 // /stats for admins: how many people, from where, how fast.
 async function statsText() {
-  const s = await stats();
+  const [s, d] = await Promise.all([stats(), allUsers().then(A.dashboard)]);
+  const issued = Object.entries(d.pointsWeek).filter(([k]) => k !== "revoke").reduce((n, [, v]) => n + v, 0);
+  const tops = d.teachers.filter(t => t.checkins).slice(0, 3).map(t => `  ${t.name}: ${t.checkins} отметок, ${t.sessions} занятий`).join("\n") || "  —";
   const days = Object.entries(s.byDay).sort().slice(-7).map(([d, n]) => `  ${d.slice(5)}: ${n}`).join("\n") || "  —";
   return `📊 61 GOOD AI\n\n` +
     `Зарегистрировано: ${s.total} (цель 100)\n` +
     `Открыли бота: ${s.botStarts}\n` +
     `Ученики: ${s.students}\nУчителя: ${s.teachers.active} одобрено, ${s.teachers.pending} ждут\n` +
     `За 7 дней: +${s.last7days}\n\n` +
+    `Кружков: ${d.totals.clubs}, миссий: ${d.totals.missions}\n` +
+    `Занятий за 7 дней: ${d.totals.sessions7} (идёт сейчас: ${d.totals.openNow})\n` +
+    `Отметок за 7 дней: ${d.totals.checkins7}, разных учеников: ${d.totals.unique7}\n` +
+    `GOOD выдано на этой неделе: ${issued}\n\nЛучшие учителя по посещаемости:\n${tops}\n\n` +
     `По дням:\n${days}\n\nОткуда пришли:\n${top(s.bySource)}\n\nКлассы:\n${top(s.byGrade)}`;
+}
+
+// Reply to a scanned QR code.
+async function checkInText(userId, text, appUrl) {
+  const open = { reply_markup: { inline_keyboard: [[{ text: "🚀 Открыть 61 GOOD AI", web_app: { url: appUrl } }]] } };
+  const me = await getUser(userId);
+  if (!me) return { text: "Сначала зарегистрируйтесь в 61 GOOD AI, потом отсканируйте QR ещё раз.", ...open };
+  if (me.role !== "student" || me.status !== "active") return { text: "Отмечаться на кружках могут только ученики." };
+  const c = A.readCode(text);
+  if (c.error === "expired") return { text: "⏱ QR-код устарел. Отсканируйте код с экрана учителя ещё раз." };
+  if (c.error) return { text: "Не удалось прочитать QR-код. Попробуйте ещё раз." };
+  const s = await A.getSess(c.sid);
+  if (!A.isOpen(s)) return { text: "Это занятие уже закончилось." };
+  const r = await A.checkIn(me, s, "qr");
+  if (r.error === "already") return { text: `Вы уже отмечены на «${s.title}» ✓` };
+  if (r.error) return { text: "Не получилось отметиться." };
+  const total = Number(await kv("GET", `pts:${me.id}`) || 0);
+  const lines = [`✅ Отмечено: «${s.title}»`];
+  if (r.capped) lines.push("Сегодня баллы за посещение уже начислены 3 раза, эта отметка без баллов.");
+  else lines.push(`⚡ +${r.pts} GOOD`);
+  if (r.streakBonus) lines.push(`🔥 Серия ${r.streak} занятий подряд: +${r.streakBonus} GOOD`);
+  else if (r.streak > 1) lines.push(`🔥 Серия: ${r.streak} подряд`);
+  lines.push(`\nВсего: ${total} GOOD · ${A.level(total).name}`);
+  return { text: lines.join("\n"), ...open };
 }
 
 module.exports = async (req, res) => {
@@ -33,7 +64,15 @@ module.exports = async (req, res) => {
         await tg("sendMessage", { chat_id: chat, text: "Личная ссылка доступна одобренным учителям." });
       }
     }
-    if (up.message && /^\/start/.test(text)) {
+    if (up.message && /^\/admin\b/.test(text)) {
+      await tg("sendMessage", isAdmin(up.message.from.id)
+        ? { chat_id: chat, text: "🛡️ Админ-панель 61 GOOD AI: учителя, кружки, посещаемость и баллы.", reply_markup: { inline_keyboard: [[{ text: "📊 Открыть админку", web_app: { url: `https://${req.headers.host}/admin` } }]] } }
+        : { chat_id: chat, text: "Только для администратора." });
+    }
+    // QR check-in: the phone camera opens t.me/goodaiuz_bot?start=q_<session>_<step>_<sig>.
+    if (up.message && /^\/start q_/.test(text)) {
+      await tg("sendMessage", { chat_id: chat, ...(await checkInText(up.message.from.id, text, appUrl)) });
+    } else if (up.message && /^\/start/.test(text)) {
       // First touch wins: remember where this person first came from, until they register.
       const src = cleanSrc(text.slice(6).trim());
       await kvPipe([["SADD", "starts", chat], ...(src ? [["SET", `src:${chat}`, src, "NX"]] : [])]);

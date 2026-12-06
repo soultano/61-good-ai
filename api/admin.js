@@ -1,11 +1,17 @@
 // POST {initData} -> pending teachers; POST {initData, id, approve} -> decide;
-// POST {initData, action:"stats"} -> sign-up numbers and sources. Admins only.
-const { auth, isAdmin, listPending, decideTeacher, pub, send, stats } = require("./_lib");
+// POST {initData, action:"stats"} -> sign-up numbers and sources;
+// POST {initData, action:"dashboard"} -> teachers, clubs, sessions, attendance, points (admin page /admin). Admins only.
+const { auth, isAdmin, listPending, decideTeacher, pub, send, stats, allUsers } = require("./_lib");
+const { dashboard } = require("./_attend");
 
 module.exports = async (req, res) => {
   const a = auth(req, res); if (!a) return;
   if (!isAdmin(a.user.id)) return send(res, 403, { error: "not_admin" });
   if (a.body.action === "stats") return send(res, 200, await stats());
+  if (a.body.action === "dashboard") {
+    const [d, pending] = await Promise.all([allUsers().then(dashboard), listPending()]);
+    return send(res, 200, { ...d, pending: pending.map(u => ({ id: u.id, ...pub(u), username: u.tg.username, createdAt: u.createdAt })) });
+  }
   const { id, approve } = a.body;
   if (id) {
     const u = await decideTeacher(String(id), !!approve, a.user.id);

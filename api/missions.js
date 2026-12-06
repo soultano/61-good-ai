@@ -11,6 +11,7 @@
 //       uj:{student} set of mission ids, pts:{student}, cls:{grade} class total.
 const crypto = require("crypto");
 const { auth, getUser, kv, kvPipe, hash, tg, send } = require("./_lib");
+const { award, level } = require("./_attend");
 
 const AGES = ["7+", "10+", "11+", "12+", "14+"];
 const GPS = [10, 20, 30, 40, 50];
@@ -47,7 +48,7 @@ function fields(x) {
 
 async function points(u) {
   const [p, c] = await kvPipe([["GET", `pts:${u.id}`], ["GET", `cls:${u.grade}`]]);
-  return { points: Number(p || 0), classPoints: Number(c || 0) };
+  return { points: Number(p || 0), classPoints: Number(c || 0), level: level(Number(p || 0)) };
 }
 
 module.exports = async (req, res) => {
@@ -118,7 +119,8 @@ module.exports = async (req, res) => {
       const sid = String(b.student);
       if (m.type !== "m" || m.joins[sid] !== "joined") return send(res, 409, { error: "not_joined" });
       const s = await getUser(sid);
-      await kvPipe([["HSET", `joins:${m.id}`, sid, "done"], ["INCRBY", `pts:${sid}`, m.gp], ...(s && s.grade ? [["INCRBY", `cls:${s.grade}`, m.gp]] : [])]);
+      await kv("HSET", `joins:${m.id}`, sid, "done");
+      if (s) await award(s, m.gp, "mission", { mid: m.id, title: m.title, by: uid });
       tg("sendMessage", { chat_id: sid, text: `⚡ +${m.gp} GOOD за «${m.title}». Спасибо! 🙌` }).catch(() => {});
       break;
     }

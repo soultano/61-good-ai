@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Админка · 61 GOOD AI</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16132B;--paper:#F6F4FF;--card:#fff;--soft:#E9E5F8;--muted:#6B6690;--lime:#C8FF3D;--violet:#7C5CFF;--pink:#FF5FA2;--sky:#41D3FF;--sun:#FFC83D}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.02em}
+h1{font-size:22px}h2{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.head small{color:var(--muted);font-weight:700}
+.pill{background:var(--ink);color:var(--lime);font-weight:800;padding:8px 14px;border-radius:999px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.tile{background:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 2px 0 var(--soft)}
+.tile b{display:block;font-family:Unbounded,Manrope,sans-serif;font-size:24px;margin-top:4px}
+.tile small{color:var(--muted);font-weight:700;font-size:12px}
+.tile.dark{background:var(--ink);color:#fff}.tile.dark b{color:var(--lime)}.tile.dark small{color:#A9A3D6}
+.card{background:#fff;border-radius:24px;padding:18px;box-shadow:0 2px 0 var(--soft);margin-bottom:16px;overflow:hidden}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.tw{overflow-x:auto;margin:0 -18px;padding:0 18px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.03em;padding:8px 10px;border-bottom:2px solid var(--soft);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--soft);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.tag{display:inline-block;font-weight:800;font-size:11px;padding:3px 8px;border-radius:8px;background:var(--soft);white-space:nowrap}
+.tag.live{background:var(--pink);color:#fff}.tag.ok{background:var(--lime)}.tag.warn{background:var(--sun)}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bars .r{display:grid;grid-template-columns:130px 1fr 60px;gap:10px;align-items:center;font-weight:700;font-size:13px}
+.bars .t{height:12px;background:var(--paper);border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%;border-radius:6px}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted);font-weight:700}
+.btn{background:var(--lime);font-weight:800;font-size:12px;padding:8px 12px;border-radius:11px}.btn.no{background:var(--soft)}.btn.dark{background:var(--ink);color:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
+input.q{border:1.5px solid var(--soft);border-radius:11px;padding:8px 12px;font:inherit;font-weight:700;min-width:180px}
+details{border-top:1px solid var(--soft);padding:10px 0}details:first-of-type{border-top:0}
+summary{cursor:pointer;display:flex;gap:10px;align-items:center;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}
+summary .c{margin-left:auto;color:var(--muted);white-space:nowrap}
+details p{margin-top:8px;color:var(--muted);font-weight:600;font-size:13px;line-height:1.6}
+.center{min-height:70vh;display:grid;place-items:center;text-align:center;padding:24px}
+.center p{color:var(--muted);font-weight:700;margin:10px 0 18px;max-width:420px}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--violet);animation:s 1s linear infinite;margin:0 auto}@keyframes s{to{transform:rotate(360deg)}}
+.hint{font-size:12px;color:var(--muted);font-weight:700;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><div class="spin"></div></div></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp,INIT=tg&&tg.initData||"";
+if(tg){try{tg.ready();tg.expand();tg.setHeaderColor("#F6F4FF");tg.setBackgroundColor("#F6F4FF")}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dt=t=>t?new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tashkent"}).format(new Date(t)):"—";
+const TYPES={checkin:["Посещения","var(--violet)"],streak:["Серии","var(--sky)"],bonus:["Бонусы учителей","var(--sun)"],mission:["Миссии","var(--lime)"],revoke:["Отменено","var(--pink)"]};
+const ONE={checkin:"Посещение",streak:"Серия",bonus:"Бонус учителя",mission:"Миссия",revoke:"Отмена"};
+let D=null,Q="";
+async function api(body){const r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:INIT,...body})});return {ok:r.ok,code:r.status,...await r.json().catch(()=>({}))}}
+
+function gate(title,text){$("app").innerHTML=`<div class="center"><div><h1>${title}</h1><p>${text}</p><a class="btn dark" href="https://t.me/goodaiuz_bot" style="text-decoration:none;display:inline-block;padding:12px 18px">Открыть бота</a></div></div>`}
+async function boot(){
+  if(!INIT)return gate("Админка 61 GOOD AI","Откройте её через бота: команда /admin → «Открыть админку». Вход идёт через ваш Telegram, пароль не нужен.");
+  const r=await api({action:"dashboard"}).catch(()=>({}));
+  if(r.code===403)return gate("Нет доступа","Админка доступна только администраторам школы. Ваш Telegram ID должен быть в списке ADMIN_IDS.");
+  if(!r.ok)return gate("Не удалось загрузить","Сервер не ответил. Попробуйте ещё раз через минуту.");
+  D=r;draw();
+}
+const sum=o=>Object.entries(o||{}).filter(([k])=>k!=="revoke").reduce((n,[,v])=>n+v,0);
+
+function draw(){const t=D.totals,pw=D.pointsWeek,issued=sum(pw),prev=sum(D.pointsPrevWeek);
+  const perStudent=t.unique7?Math.round(issued/t.unique7):0;
+  const maxType=Math.max(1,...Object.values(pw).map(Math.abs));
+  const q=Q.toLowerCase(),stu=D.students.filter(s=>!q||(s.name+" "+s.grade).toLowerCase().includes(q));
+  $("app").innerHTML=`<div class="wrap">
+  <div class="head"><div><small>61 GOOD AI · школа №61</small><h1>Админ-панель</h1></div><div class="tools"><span class="muted">Неделя с ${esc(D.week.slice(8))}.${esc(D.week.slice(5,7))}</span><button class="pill" id="rf">↻ Обновить</button></div></div>
+
+  <div class="tiles">
+    <div class="tile dark"><small>Ученики</small><b>${t.students}</b></div>
+    <div class="tile"><small>Учителя</small><b>${t.teachers}</b>${t.pending?`<span class="tag warn">ждут: ${t.pending}</span>`:""}</div>
+    <div class="tile"><small>Кружки · миссии</small><b>${t.clubs} · ${t.missions}</b></div>
+    <div class="tile"><small>Занятий за 7 дней</small><b>${t.sessions7}</b>${t.openNow?`<span class="tag live">идёт: ${t.openNow}</span>`:""}</div>
+    <div class="tile"><small>Отметок за 7 дней</small><b>${t.checkins7}</b></div>
+    <div class="tile"><small>Разных учеников на занятиях</small><b>${t.unique7}</b></div>
+    <div class="tile dark"><small>GOOD за неделю</small><b>${issued}</b><small>прошлая: ${prev}</small></div>
+  </div>
+
+  ${D.pending.length?`<div class="card"><h2>🧑‍🏫 Заявки учителей</h2><div class="tw"><table>${D.pending.map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.subject)}${p.username?" · @"+esc(p.username):""} · ID ${esc(p.id)}</small></td><td class="n"><button class="btn" data-ap="${esc(p.id)}">✓ Одобрить</button> <button class="btn no" data-rj="${esc(p.id)}">✕</button></td></tr>`).join("")}</table></div></div>`:""}
+
+  <div class="grid2">
+    <div class="card"><h2>⚡ GOOD за неделю</h2>
+      <div class="bars">${Object.keys(TYPES).filter(k=>pw[k]).map(k=>`<div class="r"><span>${TYPES[k][0]}</span><span class="t"><i style="width:${Math.abs(pw[k])/maxType*100}%;background:${TYPES[k][1]}"></i></span><span class="v">${pw[k]}</span></div>`).join("")||`<p class="muted">Пока нет начислений на этой неделе</p>`}</div>
+      <p class="hint">На одного ученика, который был на занятиях: ${perStudent} GOOD. Норма 30–50, выше 60 две недели подряд — повод снизить начисления.</p></div>
+    <div class="card"><h2>📅 Последние занятия</h2>${D.sessions.length?D.sessions.slice(0,12).map(s=>`<details><summary>${s.live?`<span class="tag live">идёт</span>`:""}<span>${esc(s.title)}<small class="muted" style="display:block;font-size:12px">${esc(s.teacher)} · ${dt(s.startedAt)}</small></span><span class="c">${s.here.length} чел.${s.bonus?" · 🌟"+s.bonus:""}</span></summary><p>${s.here.map(h=>esc(h.name)+(h.via==="hand"?" ✍️":"")).join(", ")||"никто не отметился"}</p></details>`).join(""):`<p class="muted">Занятий ещё не было. Учитель запускает их кнопкой «▶ Начать занятие» у кружка.</p>`}</div>
+  </div>
+
+  <div class="card"><h2>🧑‍🏫 Учителя</h2><div class="tw"><table><tr><th>Учитель</th><th class="n">Кружки</th><th class="n">Миссии</th><th class="n">Занятия</th><th class="n">Отметки</th><th class="n">В среднем</th><th class="n">Вручную</th><th class="n">Бонусы (неделя)</th><th>Последнее занятие</th></tr>
+    ${D.teachers.map(x=>`<tr><td><b>${esc(x.name)}</b><small>${esc(x.subject||"")}${x.username?" · @"+esc(x.username):""}${x.status!=="active"?" · "+(x.status==="pending"?"ждёт одобрения":"отклонён"):""}</small></td><td class="n">${x.clubs}</td><td class="n">${x.missions}</td><td class="n">${x.sessions}</td><td class="n">${x.checkins}</td><td class="n">${x.avg}</td><td class="n">${x.handShare>30?`<span class="tag warn">${x.handShare}%</span>`:x.handShare+"%"}</td><td class="n">${x.bonusWeek} / ${x.bonusWeekCap}</td><td>${dt(x.lastSession)}</td></tr>`).join("")||`<tr><td colspan="9" class="muted">Учителей пока нет</td></tr>`}</table></div>
+    <p class="hint">«Вручную» — доля отметок, которые учитель поставил сам, без QR. Больше 30% подсвечено: стоит уточнить, почему.</p></div>
+
+  <div class="grid2">
+    <div class="card"><h2>🎨 Кружки</h2><div class="tw"><table><tr><th>Кружок</th><th class="n">Записано</th><th class="n">Занятий</th><th class="n">Ср. посещ.</th><th>Последнее</th></tr>
+      ${D.clubs.map(c=>`<tr><td><b>${esc(c.title)}</b><small>${esc(c.teacher)}</small>${c.live?` <span class="tag live">идёт</span>`:""}</td><td class="n">${c.signed}/${c.spots}</td><td class="n">${c.sessions}</td><td class="n">${c.avg}</td><td>${dt(c.last)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Кружков пока нет</td></tr>`}</table></div></div>
+    <div class="card"><h2>🎯 GOOD-миссии</h2><div class="tw"><table><tr><th>Миссия</th><th class="n">GOOD</th><th class="n">Записано</th><th class="n">Выполнили</th></tr>
+      ${D.missions.map(m=>`<tr><td><b>${esc(m.title)}</b><small>${esc(m.teacher)}${m.date?" · "+esc(m.date):""}${m.status!=="open"?" · набор закрыт":""}</small></td><td class="n">+${m.gp}</td><td class="n">${m.signed}</td><td class="n">${m.done}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Миссий пока нет</td></tr>`}</table></div></div>
+  </div>
+
+  <div class="card"><h2>🎒 Ученики <span class="tools"><input class="q" id="q" placeholder="Поиск: имя или класс" value="${esc(Q)}"><button class="btn" id="csvS">CSV учеников</button><button class="btn" id="csvA">CSV посещений</button></span></h2>
+    <div class="tw"><table><tr><th>#</th><th>Ученик</th><th>Класс</th><th class="n">GOOD</th><th>Уровень</th><th class="n">Посещений</th></tr>
+    ${stu.slice(0,200).map((s,i)=>`<tr><td class="muted">${i+1}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.grade)}</td><td class="n"><b>${s.pts}</b></td><td>${esc(s.level)}</td><td class="n">${s.visits}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Никого не найдено</td></tr>`}</table></div>
+    ${stu.length>200?`<p class="hint">Показаны первые 200 из ${stu.length}. Полный список — в CSV.</p>`:""}</div>
+
+  <div class="card"><h2>🧾 Журнал начислений</h2><div class="tw"><table><tr><th>Когда</th><th>Ученик</th><th>За что</th><th>Кто начислил</th><th class="n">GOOD</th></tr>
+    ${D.ledger.map(e=>`<tr><td>${dt(e.t)}</td><td><b>${esc(e.n)}</b><small>${esc(e.g)}</small></td><td>${esc(ONE[e.type]||e.type)}${e.reason?" · "+esc(e.reason):""}<small>${esc(e.title||"")}${e.via==="hand"?" · вручную":""}</small></td><td>${esc(e.byName)}</td><td class="n"><b style="color:${e.a<0?"var(--pink)":"inherit"}">${e.a>0?"+":""}${e.a}</b></td></tr>`).join("")||`<tr><td colspan="5" class="muted">Начислений пока нет</td></tr>`}</table></div>
+    <p class="hint">Последние 100 записей. Каждое начисление и списание хранится с автором и причиной.</p></div>
+  </div>`;
+  $("rf").onclick=()=>{$("rf").textContent="…";boot()};
+  const qi=$("q");qi.oninput=()=>{Q=qi.value;const p=qi.selectionStart;draw();const n=$("q");n.focus();n.setSelectionRange(p,p)};
+  document.querySelectorAll("[data-ap],[data-rj]").forEach(b=>b.onclick=async()=>{b.disabled=true;await api({id:b.dataset.ap||b.dataset.rj,approve:!!b.dataset.ap});boot()});
+  $("csvS").onclick=()=>csv("students.csv",[["Имя","Класс","GOOD","Уровень","Посещений"],...D.students.map(s=>[s.name,s.grade,s.pts,s.level,s.visits])]);
+  $("csvA").onclick=()=>csv("attendance.csv",[["Дата","Кружок","Учитель","Ученик","Как"],...D.sessions.flatMap(s=>s.here.map(h=>[dt(s.startedAt),s.title,s.teacher,h.name,h.via==="hand"?"вручную":"QR"]))]);
+}
+// CSV with a BOM so Excel opens Cyrillic correctly; clipboard when the in-app browser can't download.
+function csv(name,rows){const text="﻿"+rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  if(navigator.clipboard)navigator.clipboard.writeText(text.slice(1)).then(()=>{tg&&tg.showAlert?tg.showAlert("CSV скопирован в буфер обмена. Если файл не скачался, вставьте его в Excel или Google Таблицы."):0}).catch(()=>{});
+}
+boot();
+</script>
+</body>
+</html>

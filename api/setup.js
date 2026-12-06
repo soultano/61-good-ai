@@ -10,7 +10,8 @@ module.exports = async (req, res) => {
   const commands = await tg("setMyCommands", { commands: [
     { command: "start", description: "Открыть 61 GOOD AI" },
     { command: "link", description: "Личная ссылка учителя для учеников" },
-    { command: "stats", description: "Статистика (для администратора)" }] });
+    { command: "stats", description: "Статистика (для администратора)" },
+    { command: "admin", description: "Админ-панель (для администратора)" }] });
   const me = await tg("getMe", {});
   // /api/setup?avatar=1 also sets the bot's profile photo to the G-Iskra logo (brand/bot-avatar.jpg).
   let avatar;

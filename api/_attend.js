@@ -29,13 +29,18 @@ const RULES = {
   BONUS_MS: 24 * 3600e3,    // bonuses, manual marks and revokes stay possible this long after the start
 };
 const REASONS = ["активность", "помощь", "результат", "творчество"];
-const LEVELS = [[0, "Новичок"], [100, "Активист"], [250, "Энтузиаст"], [500, "Лидер"], [1000, "Амбассадор"], [2000, "Легенда"]];
+// Levels grow with visits (club check-ins + completed missions), each one harder than the last:
+// level n needs n(n-1)/2 visits: 1 visit -> level 2, 3 -> level 3, 6 -> level 4, 10 -> 5, 15 -> 6, 21 -> 7, ...
+// GOOD points stay the currency and the rating; they no longer set the level.
+const TITLES = ["Новичок", "Участник", "Активист", "Энтузиаст", "Лидер", "Амбассадор", "Легенда"];
+const TEACHER_TITLES = ["Новый наставник", "Наставник", "Опытный наставник", "Мастер", "Старший мастер", "Гуру", "Легенда школы"];
+const need = n => n * (n - 1) / 2;
+function level(visits, titles = TITLES) {
+  let n = 1; while (visits >= need(n + 1)) n++;
+  return { n, name: titles[Math.min(n, titles.length) - 1], visits, from: need(n), next: need(n + 1) };
+}
 const TZ = 5 * 3600e3; // Tashkent, UTC+5
 
-const level = pts => {
-  let i = 0; while (i + 1 < LEVELS.length && pts >= LEVELS[i + 1][0]) i++;
-  return { n: i + 1, name: LEVELS[i][1], from: LEVELS[i][0], next: LEVELS[i + 1] ? LEVELS[i + 1][0] : null };
-};
 const dayKey = (t = Date.now()) => new Date(t + TZ).toISOString().slice(0, 10);
 // Monday of the week in Tashkent, e.g. 2026-12-07.
 const weekKey = (t = Date.now()) => { const d = new Date(t + TZ); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
@@ -213,6 +218,10 @@ async function dashboard(users) {
   const recent = sessions.filter(s => s.startedAt >= since);
   const visits = {};
   sessions.forEach(s => Object.keys(s.att).forEach(id => { visits[id] = (visits[id] || 0) + 1; }));
+  missions.forEach(m => Object.entries(m.joins).forEach(([id, st]) => { if (st === "done") visits[id] = (visits[id] || 0) + 1; }));
+  const grade = Object.fromEntries(users.map(u => [String(u.id), u.grade || ""]));
+  const people = joins => Object.entries(joins).map(([id, st]) => ({ name: name[id] || id, grade: grade[id] || "", state: st }));
+  const place = m => ({ school: m.school || "", district: m.district, address: m.address || "", lat: m.lat || null, lng: m.lng || null });
   const num = o => Object.fromEntries(Object.entries(hash(o)).map(([k, v]) => [k, Number(v)]));
 
   return {
@@ -234,27 +243,95 @@ async function dashboard(users) {
       const ss = sessions.filter(s => s.teacherId === String(t.id));
       const checks = ss.reduce((n, s) => n + Object.keys(s.att).length, 0);
       const hand = ss.reduce((n, s) => n + Object.values(s.att).filter(r => r.via === "hand").length, 0);
+      const missionsDone = mine.filter(m => m.type === "m" && Object.values(m.joins).includes("done")).length;
+      const given = ss.reduce((n, s) => n + s.bonus + Object.values(s.att).reduce((k, r) => k + (r.pts || 0) + (r.bonusStreak || 0), 0), 0)
+        + mine.reduce((n, m) => n + (m.type === "m" ? m.gp * Object.values(m.joins).filter(x => x === "done").length : 0), 0);
       return { id: String(t.id), name: t.name, subject: t.subject, status: t.status, username: t.tg && t.tg.username,
         clubs: mine.filter(m => m.type === "c").length, missions: mine.filter(m => m.type === "m").length,
         sessions: ss.length, checkins: checks, avg: ss.length ? Math.round(checks / ss.length * 10) / 10 : 0,
         handShare: checks ? Math.round(hand / checks * 100) : 0, bonusWeek: Number(bw[i] || 0), bonusWeekCap: RULES.BONUS_TEACHER_WEEK,
-        lastSession: ss[0] ? ss[0].startedAt : null };
+        lastSession: ss[0] ? ss[0].startedAt : null, given, level: level(ss.length + missionsDone, TEACHER_TITLES).name,
+        students: new Set(ss.flatMap(s => Object.keys(s.att))).size };
     }).sort((a, b) => b.checkins - a.checkins || b.clubs + b.missions - a.clubs - a.missions),
     clubs: missions.filter(m => m.type === "c").map(m => {
       const ss = sessions.filter(s => s.mid === m.id);
       const checks = ss.reduce((n, s) => n + Object.keys(s.att).length, 0);
       return { id: m.id, title: m.title, teacher: m.authorName, signed: Object.keys(m.joins).length, spots: m.spots, sessions: ss.length,
-        avg: ss.length ? Math.round(checks / ss.length * 10) / 10 : 0, last: ss[0] ? ss[0].startedAt : null, live: ss.some(s => isOpen(s)) };
+        avg: ss.length ? Math.round(checks / ss.length * 10) / 10 : 0, last: ss[0] ? ss[0].startedAt : null, live: ss.some(s => isOpen(s)),
+        date: m.date, time: m.time, where: m.where, ...place(m), people: people(m.joins) };
     }).sort((a, b) => b.sessions - a.sessions),
     missions: missions.filter(m => m.type === "m").map(m => ({ id: m.id, title: m.title, teacher: m.authorName, gp: m.gp, date: m.date,
-      signed: Object.keys(m.joins).length, done: Object.values(m.joins).filter(x => x === "done").length, status: m.status })),
+      signed: Object.keys(m.joins).length, done: Object.values(m.joins).filter(x => x === "done").length, status: m.status,
+      time: m.time, where: m.where, ...place(m), people: people(m.joins) })),
     sessions: sessions.slice(0, 40).map(s => ({ id: s.id, title: s.title, teacher: s.teacherName, startedAt: s.startedAt, live: isOpen(s), bonus: s.bonus,
       here: Object.entries(s.att).map(([id, r]) => ({ name: name[id] || id, via: r.via })) })),
-    students: students.map((u, i) => { const p = Number(ptsRaw[i] || 0); return { id: String(u.id), name: u.name, grade: u.grade, pts: p, level: level(p).name, visits: visits[u.id] || 0 }; })
+    students: students.map((u, i) => { const p = Number(ptsRaw[i] || 0); return { id: String(u.id), name: u.name, grade: u.grade, pts: p, level: level(visits[u.id] || 0).n, levelName: level(visits[u.id] || 0).name, visits: visits[u.id] || 0 }; })
       .sort((a, b) => b.pts - a.pts),
     ledger: ledgerRaw.map(x => JSON.parse(x)).map(e => ({ ...e, byName: name[e.by] || "" })),
   };
 }
 
-module.exports = { RULES, REASONS, LEVELS, level, dayKey, weekKey, qrCode, readCode, getSess, isOpen, startSession, endSession, openSessionOf,
+// --- personal cabinets ---
+// Consecutive weeks (Mon-Sun, Tashkent) with at least one visit; this week counts once it has a visit,
+// and an empty current week does not break the streak yet.
+function weekStreaks(times) {
+  const weeks = new Set(times.map(t => weekKey(t)));
+  const prev = w => weekKey(Date.parse(w + "T12:00:00Z") - 7 * 86400e3 - TZ);
+  let w = weekKey(), cur = 0;
+  if (!weeks.has(w)) w = prev(w);
+  while (weeks.has(w)) { cur++; w = prev(w); }
+  let best = 0, run = 0, last = null;
+  [...weeks].sort().forEach(k => { run = last && prev(k) === last ? run + 1 : 1; best = Math.max(best, run); last = k; });
+  return { current: cur, best };
+}
+
+// Student cabinet: visit level, GOOD, clubs attended, missions done, week streak, recent log.
+async function studentCabinet(u) {
+  const id = String(u.id);
+  const [p, sids, mids, log, cls] = await kvPipe([["GET", `pts:${id}`], ["SMEMBERS", `uatt:${id}`], ["SMEMBERS", `uj:${id}`],
+    ["LRANGE", `log:${id}`, 0, 49], ["GET", `cls:${u.grade}`]]);
+  const raw = await kvPipe([...sids.map(s => ["GET", `sess:${s}`]), ...mids.flatMap(m => [["GET", `mission:${m}`], ["HGET", `joins:${m}`, id]])]);
+  const sessions = sids.map((s, i) => raw[i] && JSON.parse(raw[i])).filter(Boolean);
+  const done = mids.map((m, i) => ({ m: raw[sids.length + 2 * i] && JSON.parse(raw[sids.length + 2 * i]), st: raw[sids.length + 2 * i + 1] }))
+    .filter(x => x.m && x.st === "done").map(x => x.m);
+  const clubs = {};
+  sessions.forEach(s => { const c = clubs[s.mid] || (clubs[s.mid] = { id: s.mid, title: s.title, teacher: s.teacherName, visits: 0, last: 0 }); c.visits++; c.last = Math.max(c.last, s.startedAt); });
+  const visits = sessions.length + done.length;
+  const times = [...sessions.map(s => s.startedAt), ...done.map(m => Date.parse((m.date || "2000-01-01") + "T12:00:00+05:00"))];
+  return { role: "student", points: Number(p || 0), classPoints: Number(cls || 0), level: level(visits), titles: TITLES,
+    visits, sessions: sessions.length, missionsDone: done.length, clubs: Object.values(clubs).sort((a, b) => b.visits - a.visits),
+    missions: done.map(m => ({ id: m.id, title: m.title, gp: m.gp, date: m.date })), streak: weekStreaks(times),
+    log: log.map(x => JSON.parse(x)).map(e => ({ t: e.t, a: e.a, type: e.type, title: e.title, reason: e.reason || "" })) };
+}
+
+// Teacher cabinet: experience level by sessions held + missions completed, attendance, GOOD given.
+async function teacherCabinet(u) {
+  const id = String(u.id), wk = weekKey();
+  const [sids, mids, bw] = await kvPipe([["SMEMBERS", `tsess:${id}`], ["SMEMBERS", "missions"], ["GET", `bwk:${id}:${wk}`]]);
+  const raw = await kvPipe([...sids.flatMap(s => [["GET", `sess:${s}`], ["HGETALL", `att:${s}`], ["GET", `bonsum:${s}`]]), ...mids.map(m => ["GET", `mission:${m}`])]);
+  const sessions = sids.map((s, i) => {
+    const x = raw[3 * i] && JSON.parse(raw[3 * i]); if (!x) return null;
+    x.att = Object.values(hash(raw[3 * i + 1])).map(v => JSON.parse(v)); x.att.ids = Object.keys(hash(raw[3 * i + 1])); x.bonus = Number(raw[3 * i + 2] || 0);
+    return x;
+  }).filter(Boolean);
+  const mine = mids.map((m, i) => raw[3 * sids.length + i] && JSON.parse(raw[3 * sids.length + i])).filter(m => m && String(m.authorId) === id);
+  const mj = mine.length ? await kvPipe(mine.map(m => ["HGETALL", `joins:${m.id}`])) : [];
+  mine.forEach((m, i) => { m.joins = hash(mj[i]); });
+  const doneMissions = mine.filter(m => m.type === "m" && Object.values(m.joins).includes("done"));
+  const checkins = sessions.reduce((n, s) => n + s.att.length, 0);
+  const attendGood = sessions.reduce((n, s) => n + s.att.reduce((k, r) => k + (r.pts || 0) + (r.bonusStreak || 0), 0), 0);
+  const bonusGood = sessions.reduce((n, s) => n + s.bonus, 0);
+  const missionGood = mine.reduce((n, m) => n + (m.type === "m" ? m.gp * Object.values(m.joins).filter(x => x === "done").length : 0), 0);
+  const exp = sessions.length + doneMissions.length;
+  return { role: "teacher", level: level(exp, TEACHER_TITLES), titles: TEACHER_TITLES,
+    clubs: mine.filter(m => m.type === "c").length, missions: mine.filter(m => m.type === "m").length,
+    sessions: sessions.length, checkins, students: new Set(sessions.flatMap(s => s.att.ids)).size,
+    avg: sessions.length ? Math.round(checkins / sessions.length * 10) / 10 : 0,
+    given: { total: attendGood + bonusGood + missionGood, attendance: attendGood, bonus: bonusGood, missions: missionGood },
+    bonusWeek: Number(bw || 0), bonusWeekCap: RULES.BONUS_TEACHER_WEEK,
+    streak: weekStreaks([...sessions.map(s => s.startedAt), ...doneMissions.map(m => Date.parse((m.date || "2000-01-01") + "T12:00:00+05:00"))]),
+    since: u.decidedAt || u.createdAt };
+}
+
+module.exports = { RULES, REASONS, TITLES, TEACHER_TITLES, level, studentCabinet, teacherCabinet, weekStreaks, dayKey, weekKey, qrCode, readCode, getSess, isOpen, startSession, endSession, openSessionOf,
   attendance, award, checkIn, revoke, bonus, sessionView, dashboard };

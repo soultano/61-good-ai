@@ -8,8 +8,9 @@
 //   bonus   {sid, student, amount, reason} -> 3/5/10 GOOD within the session pool and weekly limits
 // Student:
 //   checkin {code}                        -> check in with the text read by the Mini App's QR scanner
-//   history                               -> level, recent GOOD log, club streaks
-const { auth, getUser, kv, kvPipe, hash, send } = require("./_lib");
+//   cabinet                               -> personal cabinet: visit level, GOOD, clubs, missions, week streak, log
+// Teacher: cabinet -> experience level, clubs, sessions held, students reached, GOOD given
+const { auth, getUser, kv, hash, send } = require("./_lib");
 const A = require("./_attend");
 
 const BOT = "https://t.me/goodaiuz_bot";
@@ -28,16 +29,11 @@ module.exports = async (req, res) => {
       const s = await A.getSess(c.sid);
       if (!A.isOpen(s)) return send(res, 409, { error: "closed" });
       const r = await A.checkIn(me, s, "qr");
-      const pts = Number(await kv("GET", `pts:${me.id}`) || 0);
-      return send(res, r.error ? 409 : 200, { ...r, points: pts, level: A.level(pts) });
+      if (r.error) return send(res, 409, r);
+      const cab = await A.studentCabinet(me);
+      return send(res, 200, { ...r, level: cab.level, levelUp: cab.level.visits === cab.level.from && cab.level.n > 1 });
     }
-    if (b.action === "history") {
-      const [p, log, st] = await kvPipe([["GET", `pts:${me.id}`], ["LRANGE", `log:${me.id}`, 0, 49], ["HGETALL", `streak:${me.id}`]]);
-      const pts = Number(p || 0);
-      return send(res, 200, { points: pts, level: A.level(pts), levels: A.LEVELS,
-        log: log.map(x => JSON.parse(x)).map(e => ({ t: e.t, a: e.a, type: e.type, title: e.title, reason: e.reason || "" })),
-        streaks: Object.values(hash(st)).map(v => JSON.parse(v).n) });
-    }
+    if (b.action === "cabinet" || b.action === "history") return send(res, 200, await A.studentCabinet(me));
     return send(res, 400, { error: "bad_action" });
   }
 
@@ -65,6 +61,7 @@ module.exports = async (req, res) => {
   if (me.role !== "teacher") return send(res, 403, { error: "teachers_only" });
 
   switch (b.action) {
+    case "cabinet": return send(res, 200, await A.teacherCabinet(me));
     case "start": {
       const m = await club(b.mid); if (!m) return;
       if (m.type !== "c") return send(res, 400, { error: "clubs_only" });

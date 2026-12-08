@@ -172,6 +172,11 @@ textarea.fld{min-height:84px;resize:vertical}
 .sess .kid{align-items:center}.sess>.meta{font-size:12px;color:var(--muted);font-weight:700}.tcard>.kid:first-child,.tcard>.glog:first-child{border-top:0}.sess .acts{margin-left:auto;display:flex;gap:4px;flex:none}
 .sess .acts button{font-weight:800;font-size:12px;padding:8px 8px;border-radius:11px;background:var(--lime)}.sess .acts button.no{background:var(--soft)}.sess .acts button:disabled{opacity:.35}
 .glog{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--soft);font-size:13px}.glog small{display:block;color:var(--muted);font-weight:700;font-size:11px}.glog b{white-space:nowrap}.glog b.neg{color:var(--pink)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.stats div{background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 2px 0 var(--soft)}.stats b{display:block;font-family:Unbounded,Manrope,sans-serif;font-size:18px}.stats small{font-size:11px;color:var(--muted);font-weight:700}
+.lrule{font-size:11px;opacity:.55;font-weight:600;margin-top:8px;line-height:1.4}
+.place{display:flex;flex-direction:column;gap:8px}.pinb{padding:12px;border-radius:14px;background:var(--paper);border:2px dashed var(--soft);font-weight:800;font-size:14px}
+.pin{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#EFFFC8;border-radius:14px;padding:10px 12px;font-weight:800;font-size:13px}.pin small{color:var(--muted)}.pin .lnk{margin-left:auto}
+.maplnk{display:inline-block;margin-top:6px;font-weight:800;color:var(--violet);text-decoration:none;font-size:13px}
 .acts2{display:flex;gap:8px;margin-top:10px}.acts2 button{flex:1;padding:9px;border-radius:12px;background:var(--paper);font-weight:800;font-size:13px}
 </style>
 </head>
@@ -213,7 +218,13 @@ const T = {
     forWhat:"За что бонус",reasons:["Активность","Помощь","Результат","Творчество"],poolL:"Фонд занятия: {p} из {m} GOOD · на неделю осталось {w}",revQ:"Убрать отметку «{n}»? Баллы спишутся.",bonusOk:"Бонус начислен ✓",
     bErr:{pool:"Фонд занятия исчерпан",student_session:"Этому ученику уже 10 GOOD за занятие",student_week:"Лимит: 20 GOOD от вас одному ученику в неделю",teacher_week:"Недельный лимит 300 GOOD исчерпан",too_late:"Прошло больше суток после занятия"},
     scanB:"📷 Отметиться на кружке",scanTxt:"Наведи камеру на QR на экране учителя",ciOk:"✅ «{t}» · <b>+{p} GOOD</b>",ciAlready:"Ты уже отмечен ✓",ciExpired:"QR устарел, отсканируй ещё раз",ciClosed:"Занятие уже закончилось",ciBad:"Это не QR кружка",ciCapped:"Отмечено ✓ (на сегодня баллы уже были)",ciStreak:"🔥 Серия {n}: +{p} GOOD",noScan:"Открой камеру телефона и наведи на QR учителя",
-    lvlN:["Новичок","Активист","Энтузиаст","Лидер","Амбассадор","Легенда"],maxLvl:"Максимальный уровень",histG:"История GOOD",noG:"Пока нет начислений",gT:{checkin:"Посещение",streak:"Серия",bonus:"Бонус учителя",mission:"Миссия",revoke:"Отмена"}},
+    lvlN:["Новичок","Участник","Активист","Энтузиаст","Лидер","Амбассадор","Легенда"],tLvlN:["Новый наставник","Наставник","Опытный наставник","Мастер","Старший мастер","Гуру","Легенда школы"],maxLvl:"Максимальный уровень",
+    toLvl:"Ещё {k} до уровня {n}",lvlRule:"Уровень растёт за посещения: 1 → ур. 2, 3 → ур. 3, 6 → ур. 4, 10 → ур. 5. Каждый следующий сложнее.",lvlUp:"🎉 Новый уровень {n}!",
+    stG:"GOOD",stV:"посещений",stC:"кружков",stS:"недель подряд",bestS:"рекорд: {n}",myClubs:"Мои кружки",visitsN:"{n} посещ.",noClubs:"Отметься на кружке по QR, и он появится здесь",
+    tCab:"Кабинет",tExp:"Опыт: занятия и выполненные миссии",tsC:"кружков",tsM:"миссий",tsS:"занятий",tsU:"учеников",tsK:"отметок",tsA:"в среднем",tsG:"GOOD выдано",tsW:"недель подряд",tGiven:"За посещения {a} · бонусы {b} · миссии {c}",tBw:"Бонусы на этой неделе: {a} из {b}",tSince:"В 61 GOOD AI с {d}",
+    tPlace:"Место проведения",tSchool:"Школа или организация",tDistrict:"Район",tAddress:"Адрес",tAddressPh:"Улица, дом, ориентир",tRoom:"Кабинет или зал",pinB:"📍 Отметить точку: я сейчас здесь",pinOk:"📍 Точка на карте сохранена",pinDel:"Убрать",pinErr:"Не удалось получить местоположение. Разрешите доступ к геолокации или укажите адрес.",pinHint:"Точку ставьте, только если вы сейчас на месте проведения. Иначе хватит адреса: по нему тоже откроется карта.",onMap:"🗺️ На карте",
+    allClubs:"Все кружки",
+    districts:["Алмазарский","Бектемирский","Мирабадский","Мирзо-Улугбекский","Сергелийский","Учтепинский","Чиланзарский","Шайхантахурский","Юнусабадский","Яккасарайский","Яшнабадский","Янгихаётский"],dSuf:" район",histG:"История GOOD",noG:"Пока нет начислений",gT:{checkin:"Посещение",streak:"Серия",bonus:"Бонус учителя",mission:"Миссия",revoke:"Отмена"}},
   uz:{o1t:"61-maktabga xush kelibsan!",o1p:"Toshkent, Yashnobod tumani. Barcha to‘garaklar, tadbirlar va GOOD-missiyalar — bitta joyda.",o1b:"🎒 Men o‘quvchiman",o1x:"🧑‍🏫 Men o‘qituvchiman",
     o2t:"Senga nima qiziq?",o2p:"Kamida 2 ta tanla — senga mos missiyalarni topamiz.",o2b:"Davom etish",interests:["Sport","IT","Ijod","Kitoblar","Media","Ekologiya","Musiqa","Fan"],
     loading:"Yuklanmoqda…",notgT:"Telegram’da oching",notgP:"Ilova maktabning @goodaiuz_bot Telegram-boti ichida ishlaydi.",notgB:"Botni ochish",
@@ -239,7 +250,13 @@ const T = {
     forWhat:"Bonus nima uchun",reasons:["Faollik","Yordam","Natija","Ijod"],poolL:"Mashg‘ulot fondi: {p} / {m} GOOD · haftaga qoldi {w}",revQ:"«{n}» belgisi olib tashlansinmi? Ballar qaytariladi.",bonusOk:"Bonus berildi ✓",
     bErr:{pool:"Mashg‘ulot fondi tugadi",student_session:"Bu o‘quvchiga mashg‘ulotda 10 GOOD berildi",student_week:"Limit: bitta o‘quvchiga haftasiga 20 GOOD",teacher_week:"Haftalik 300 GOOD limiti tugadi",too_late:"Mashg‘ulotdan bir kundan ko‘p o‘tdi"},
     scanB:"📷 To‘garakda belgilanish",scanTxt:"Kamerani o‘qituvchi ekranidagi QR’ga qarat",ciOk:"✅ «{t}» · <b>+{p} GOOD</b>",ciAlready:"Sen allaqachon belgilangansan ✓",ciExpired:"QR eskirdi, qayta skanerla",ciClosed:"Mashg‘ulot tugagan",ciBad:"Bu to‘garak QR’i emas",ciCapped:"Belgilandi ✓ (bugungi ballar olingan)",ciStreak:"🔥 Seriya {n}: +{p} GOOD",noScan:"Telefon kamerasini oching va o‘qituvchi QR’iga qarating",
-    lvlN:["Yangi","Faol","Ishqiboz","Lider","Ambassador","Afsona"],maxLvl:"Eng yuqori daraja",histG:"GOOD tarixi",noG:"Hali ballar yo‘q",gT:{checkin:"Qatnashish",streak:"Seriya",bonus:"O‘qituvchi bonusi",mission:"Missiya",revoke:"Bekor qilish"}},
+    lvlN:["Yangi","Ishtirokchi","Faol","Ishqiboz","Lider","Ambassador","Afsona"],tLvlN:["Yangi ustoz","Ustoz","Tajribali ustoz","Usta","Katta usta","Guru","Maktab afsonasi"],maxLvl:"Eng yuqori daraja",
+    toLvl:"{n}-darajagacha yana {k}",lvlRule:"Daraja qatnashishlar bilan o‘sadi: 1 → 2-daraja, 3 → 3, 6 → 4, 10 → 5. Har biri avvalgisidan qiyinroq.",lvlUp:"🎉 Yangi daraja: {n}!",
+    stG:"GOOD",stV:"qatnashish",stC:"to‘garak",stS:"hafta ketma-ket",bestS:"rekord: {n}",myClubs:"Mening to‘garaklarim",visitsN:"{n} marta",noClubs:"To‘garakda QR orqali belgilan, u shu yerda paydo bo‘ladi",
+    tCab:"Kabinet",tExp:"Tajriba: mashg‘ulotlar va bajarilgan missiyalar",tsC:"to‘garak",tsM:"missiya",tsS:"mashg‘ulot",tsU:"o‘quvchi",tsK:"belgi",tsA:"o‘rtacha",tsG:"GOOD berildi",tsW:"hafta ketma-ket",tGiven:"Qatnashish uchun {a} · bonus {b} · missiya {c}",tBw:"Bu haftadagi bonuslar: {a} / {b}",tSince:"61 GOOD AI’da {d} dan",
+    tPlace:"O‘tkaziladigan joy",tSchool:"Maktab yoki tashkilot",tDistrict:"Tuman",tAddress:"Manzil",tAddressPh:"Ko‘cha, uy, mo‘ljal",tRoom:"Xona yoki zal",pinB:"📍 Nuqtani belgilash: men hozir shu yerdaman",pinOk:"📍 Xaritadagi nuqta saqlandi",pinDel:"Olib tashlash",pinErr:"Joylashuvni olib bo‘lmadi. Geolokatsiyaga ruxsat bering yoki manzilni yozing.",pinHint:"Nuqtani faqat hozir o‘sha joyda bo‘lsangiz qo‘ying. Aks holda manzil yetarli: xarita u bo‘yicha ham ochiladi.",onMap:"🗺️ Xaritada",
+    allClubs:"Barcha to‘garaklar",
+    districts:["Olmazor","Bektemir","Mirobod","Mirzo Ulug‘bek","Sergeli","Uchtepa","Chilonzor","Shayxontohur","Yunusobod","Yakkasaroy","Yashnobod","Yangihayot"],dSuf:" tumani",histG:"GOOD tarixi",noG:"Hali ballar yo‘q",gT:{checkin:"Qatnashish",streak:"Seriya",bonus:"O‘qituvchi bonusi",mission:"Missiya",revoke:"Bekor qilish"}},
   en:{o1t:"Welcome to School 61!",o1p:"Tashkent, Yashnobod district. Every club, event and GOOD mission in one place.",o1b:"🎒 I'm a student",o1x:"🧑‍🏫 I'm a teacher",
     o2t:"What are you into?",o2p:"Pick at least 2 — we'll match missions to you.",o2b:"Continue",interests:["Sports","IT","Art","Books","Media","Ecology","Music","Science"],
     loading:"Loading…",notgT:"Open in Telegram",notgP:"The app runs inside the school’s Telegram bot @goodaiuz_bot.",notgB:"Open the bot",
@@ -265,7 +282,13 @@ const T = {
     forWhat:"Bonus for",reasons:["Activity","Help","Result","Creativity"],poolL:"Session pool: {p} of {m} GOOD · left this week {w}",revQ:"Remove “{n}”’s check-in? Points will be taken back.",bonusOk:"Bonus sent ✓",
     bErr:{pool:"Session pool is used up",student_session:"This student already got 10 GOOD this session",student_week:"Limit: 20 GOOD from you per student per week",teacher_week:"Weekly 300 GOOD limit reached",too_late:"More than 24 hours since the session"},
     scanB:"📷 Check in at a club",scanTxt:"Point the camera at the QR on the teacher’s screen",ciOk:"✅ “{t}” · <b>+{p} GOOD</b>",ciAlready:"You’re already checked in ✓",ciExpired:"QR expired, scan again",ciClosed:"The session has ended",ciBad:"That’s not a club QR",ciCapped:"Checked in ✓ (today’s points already earned)",ciStreak:"🔥 Streak {n}: +{p} GOOD",noScan:"Open your phone camera and point it at the teacher’s QR",
-    lvlN:["Newbie","Activist","Enthusiast","Leader","Ambassador","Legend"],maxLvl:"Top level",histG:"GOOD history",noG:"No points yet",gT:{checkin:"Attendance",streak:"Streak",bonus:"Teacher bonus",mission:"Mission",revoke:"Removed"}}
+    lvlN:["Newbie","Member","Activist","Enthusiast","Leader","Ambassador","Legend"],tLvlN:["New mentor","Mentor","Experienced mentor","Master","Senior master","Guru","School legend"],maxLvl:"Top level",
+    toLvl:"{k} more to level {n}",lvlRule:"Your level grows with visits: 1 → level 2, 3 → 3, 6 → 4, 10 → 5. Each one is harder.",lvlUp:"🎉 Level {n}!",
+    stG:"GOOD",stV:"visits",stC:"clubs",stS:"weeks in a row",bestS:"best: {n}",myClubs:"My clubs",visitsN:"{n} visits",noClubs:"Check in at a club with the QR and it shows up here",
+    tCab:"Profile",tExp:"Experience: sessions held and missions completed",tsC:"clubs",tsM:"missions",tsS:"sessions",tsU:"students",tsK:"check-ins",tsA:"on average",tsG:"GOOD given",tsW:"weeks in a row",tGiven:"Attendance {a} · bonuses {b} · missions {c}",tBw:"Bonuses this week: {a} of {b}",tSince:"On 61 GOOD AI since {d}",
+    tPlace:"Venue",tSchool:"School or organisation",tDistrict:"District",tAddress:"Address",tAddressPh:"Street, building, landmark",tRoom:"Room or hall",pinB:"📍 Pin the spot: I'm here now",pinOk:"📍 Map pin saved",pinDel:"Remove",pinErr:"Couldn't get your location. Allow location access or type the address.",pinHint:"Pin the spot only if you're at the venue right now. Otherwise the address is enough: the map opens from it too.",onMap:"🗺️ Map",
+    allClubs:"All clubs",
+    districts:["Almazar","Bektemir","Mirabad","Mirzo Ulugbek","Sergeli","Uchtepa","Chilanzar","Shaykhantahur","Yunusabad","Yakkasaray","Yashnabad","Yangihayot"],dSuf:" district",histG:"GOOD history",noG:"No points yet",gT:{checkin:"Attendance",streak:"Streak",bonus:"Teacher bonus",mission:"Mission",revoke:"Removed"}}
 };
 const INT_E=["⚽","💻","🎨","📚","📸","🌱","🎧","🔬"];
 const COLORS=["c-lime","c-sky","c-pink","c-sun","c-violet","c-lime","c-violet","c-sky"];
@@ -273,6 +296,13 @@ const CATS=[0,1,2,4,5];
 const LETTERS="АБВГДЕЖЗИК".split("");
 const AGES=["7+","10+","11+","12+","14+"],GPS=[10,20,30,40,50];
 const BOT="https://t.me/goodaiuz_bot";
+// School 61 is the default venue; teachers change it only for off-site events.
+const PLACE={school:"Школа №61",district:10,address:"Авиасозлар-1, 78",lat:null,lng:null};
+const SCHOOL_MAP="https://2gis.uz/tashkent/firm/70000001036679067";
+// Map link: the pin when there is one, School 61's own card, otherwise a search by the address.
+const mapUrl=it=>it.lat&&it.lng?`https://yandex.uz/maps/?pt=${it.lng},${it.lat}&z=17&l=map`:(!it.school||it.school===PLACE.school)&&(!it.address||it.address===PLACE.address)?SCHOOL_MAP:
+  "https://yandex.uz/maps/?text="+encodeURIComponent(["Ташкент",L().districts[it.district]||"",it.address,it.school].filter(Boolean).join(", "));
+const placeOf=it=>[it.school||PLACE.school,(L().districts[it.district??PLACE.district]||"")+L().dSuf,it.address||PLACE.address].join(" · ");
 
 const tg = window.Telegram && Telegram.WebApp;
 const INIT = tg && tg.initData || "";
@@ -280,7 +310,7 @@ const TGU = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
 // scr: current full-screen step (null = main app); me: registration from the server; data: missions from the server
 const S={lang:"ru",scr:"loading",me:null,admin:false,pending:[],adminOpen:false,data:null,
   form:{name:[TGU.first_name,TGU.last_name].filter(Boolean).join(" "),grade:"",letter:"",subject:""},err:"",
-  tab:0,filter:-1,ints:new Set(),tview:"list",nm:{type:"m",title:"",desc:"",cat:2,age:"10+",spots:5,gp:20,date:"",time:"15:00",where:""},cal:null,
+  tab:0,filter:-1,ints:new Set(),tview:"list",nm:{type:"m",title:"",desc:"",cat:2,age:"10+",spots:5,gp:20,date:"",time:"15:00",where:"",...PLACE},cal:null,
   // mission opened from an invite link: ?m=<id> on the page URL or startapp=m_<id>
   openId:(new URLSearchParams(location.search).get("m")||((tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||"").replace(/^m_/,"")).replace(/[^0-9a-f]/g,"")||null};
 try{const q=new URLSearchParams(location.search).get("lang")||localStorage.getItem("lang")||(TGU.language_code||"").slice(0,2);if(T[q])S.lang=q}catch(e){}
@@ -322,7 +352,7 @@ async function load(action,extra){
   if(S.openId&&S.data){const id=S.openId;S.openId=null;openSheet(id)}
   return r;
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&!S.scr){load();if(S.sessOpen&&S.sess)sessCall("qr",{sid:S.sess.id}).then(()=>{render();pollSess()})}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&!S.scr){S.cab=null;S.tcab=null;load();if(S.sessOpen&&S.sess)sessCall("qr",{sid:S.sess.id}).then(()=>{render();pollSess()})}});
 
 // Back button: steps inside the sign-up flow, the admin list, the new-mission form and the bottom sheet.
 const BACK={sreg:"role",treg:"role",ints:"sreg"};
@@ -330,7 +360,7 @@ function goBack(){
   if($("sheet").classList.contains("on"))return closeSheet();
   if(S.adminOpen){S.adminOpen=false;return paint()}
   if(S.sessOpen)return closeSess();
-  if(!S.scr&&S.tview==="new"){S.tview="list";if(S.nm.id)S.nm={...S.nm,id:undefined,title:"",desc:"",date:"",where:""};return paint()}
+  if(!S.scr&&S.tview==="new"){S.tview="list";if(S.nm.id)S.nm={...S.nm,id:undefined,title:"",desc:"",date:"",where:"",...PLACE};return paint()}
   if(S.scr==="sreg"&&S.me&&S.me.status==="rejected"){S.scr="rejected";return paint()}
   if(BACK[S.scr]){S.scr=BACK[S.scr];S.err="";paint()}
 }
@@ -437,7 +467,7 @@ function render(){const t=L(),v=$("view"),u=S.me;
   $("tabs").innerHTML=["🏠","🎯","😎"].map((e,i)=>`<button class="${S.tab===i?"on":""}" data-t="${i}"><span class="e">${e}</span>${t.tabs[i]}</button>`).join("");
   const pts=S.data.points;
   const top=`<div class="top"><div><small>${fmt(t.gradeN,{g:u.grade})}</small><h2>${fmt(t.hiN,{n:u.name.split(" ")[0]})}</h2></div><span class="gp">⚡ ${pts} GOOD</span></div>`;
-  const open=items().filter(it=>it.status==="open"&&!isPast(it));
+  const open=items().filter(it=>it.status==="open"&&(it.type==="c"||!isPast(it)));
   if(S.tab===0){
     const pass=it=>S.filter<0||it.cat===S.filter;
     const pick=open.find(it=>S.ints.has(it.cat)&&!it.my&&!full(it));
@@ -445,22 +475,24 @@ function render(){const t=L(),v=$("view"),u=S.me;
     v.innerHTML=top+`<button class="big lime" id="scanB" style="margin-bottom:14px">${t.scanB}</button>`+(pick?`<div class="ai"><small>${t.forYou}</small><p>${esc(pick.title)} — ${esc(whenOf(pick))}</p><button data-id="${esc(pick.id)}">${t.view} →</button></div>`:"")+
     `<div class="filters"><button class="${S.filter<0?"on":""}" data-f="-1">🔥 ${t.all}</button>${CATS.map(i=>`<button class="${S.filter===i?"on":""}" data-f="${i}">${INT_E[i]} ${t.interests[i]}</button>`).join("")}</div>
     ${ms.length?`<div class="sec-t"><h3>${t.missions}</h3><small>${ms.length}</small></div>`+ms.map(itemRow).join(""):""}
-    ${cs.length?`<div class="sec-t"><h3>${t.clubs}</h3><small>${cs.length}</small></div>`+cs.map(itemRow).join(""):""}
+    ${cs.length?`<div class="sec-t"><h3>${t.allClubs}</h3><small>${cs.length}</small></div>`+cs.map(itemRow).join(""):""}
     ${!ms.length&&!cs.length?`<p class="muted">${t.noItems}</p>`:""}
     <div class="school"><b>🏫 ${t.schT}</b><p>📍 ${t.schA}<br>🕗 ${t.schH}<br>🚌 ${t.schB}</p><div class="row2"><a href="tel:+998712974982">📞 ${t.call}</a><a target="_blank" rel="noopener" href="https://2gis.uz/tashkent/firm/70000001036679067">🗺️ ${t.map}</a></div></div>`;
   } else if(S.tab===1){
     const mine=items().filter(it=>it.my);
     v.innerHTML=top+`<div class="sec-t"><h3>${t.myM}</h3></div>`+(mine.length?mine.map(itemRow).join(""):`<p class="muted">${t.empty}</p>`);
   } else {
-    const li=lvlOf(pts),lo=LV[li],hi=LV[li+1],pr=hi?Math.round((pts-lo)/(hi-lo)*100):100,done=items().filter(it=>it.my==="done");
-    const photo=TGU.photo_url&&/^https:\/\//.test(TGU.photo_url)?`<img src="${esc(TGU.photo_url)}" alt="" style="width:100%;height:100%;border-radius:30px;object-fit:cover">`:"🦊";
-    v.innerHTML=`<div class="pf"><div class="av">${photo}</div><h2>${esc(u.name)}</h2><small style="color:var(--muted);font-weight:700">${fmt(t.gradeN,{g:u.grade})} · ${[...S.ints].map(i=>INT_E[i]).join(" ")}</small></div>
-    <div class="lvl"><div class="row">${t.lvl} ${li+1} · ${t.lvlN[li]} <span>${hi?pts+" / "+hi:pts}</span></div><div class="bar"><i style="width:${pr}%"></i></div><small style="opacity:.6;font-weight:700;font-size:11px">${hi?(hi-pts)+" GOOD "+t.next:t.maxLvl}</small></div>
-    <div class="badges">${["🔥","🎨","👯","👑"].map((e,i)=>`<div class="${done.length<[1,3,5,10][i]?"off":""}">${e}<small>${t.badges[i]}</small></div>`).join("")}</div>
-    <div class="goal"><b>${fmt(t.classN,{g:u.grade})}: ⚡ ${S.data.classPoints} GOOD</b><p>${t.classP}</p></div>
-    <div class="sec-t"><h3>${t.histT}</h3></div>${done.length?done.map(itemRow).join(""):`<p class="muted">${t.noHist}</p>`}
-    <div class="sec-t"><h3>${t.histG}</h3></div><div class="tcard">${!S.hist?`<div class="spin"></div>`:S.hist.length?S.hist.map(e=>`<div class="glog"><div>${esc(t.gT[e.type]||e.type)}${e.reason?" · "+esc(e.reason):""}<small>${esc(e.title||"")} · ${df({day:"numeric",month:"short"},new Date(e.t))}</small></div><b class="${e.a<0?"neg":""}">${e.a>0?"+":""}${e.a}</b></div>`).join(""):`<p class="muted">${t.noG}</p>`}</div>`;
-    if(!S.hist&&!S.histLoading){S.histLoading=true;api("attend",{action:"history"}).then(r=>{S.hist=r.log||[];S.histLoading=false;if(S.tab===2)render()}).catch(()=>{S.histLoading=false})}
+    const c=S.cab,photo=TGU.photo_url&&/^https:\/\//.test(TGU.photo_url)?`<img src="${esc(TGU.photo_url)}" alt="" style="width:100%;height:100%;border-radius:30px;object-fit:cover">`:"🦊";
+    if(!c&&!S.cabLoading){S.cabLoading=true;api("attend",{action:"cabinet"}).then(r=>{S.cabLoading=false;if(r.ok){S.cab=r;if(S.tab===2)render()}}).catch(()=>{S.cabLoading=false})}
+    const head=`<div class="pf"><div class="av">${photo}</div><h2>${esc(u.name)}</h2><small style="color:var(--muted);font-weight:700">${fmt(t.gradeN,{g:u.grade})} · ${[...S.ints].map(i=>INT_E[i]).join(" ")}</small></div>`;
+    if(!c){v.innerHTML=head+`<div class="spin" style="margin-top:30px"></div>`;return}
+    const lv=c.level,pr=Math.round((c.visits-lv.from)/(lv.next-lv.from)*100);
+    v.innerHTML=head+`<div class="lvl"><div class="row">${t.lvl} ${lv.n} · ${t.lvlN[Math.min(lv.n,7)-1]} <span>${c.visits} / ${lv.next}</span></div><div class="bar"><i style="width:${pr}%"></i></div><small style="opacity:.7;font-weight:700;font-size:11px">${fmt(t.toLvl,{k:lv.next-c.visits,n:lv.n+1})}</small><p class="lrule">${t.lvlRule}</p></div>
+    <div class="stats"><div><b>⚡ ${c.points}</b><small>${t.stG}</small></div><div><b>🎯 ${c.visits}</b><small>${t.stV}</small></div><div><b>🎨 ${c.clubs.length}</b><small>${t.stC}</small></div><div><b>🔥 ${c.streak.current}</b><small>${t.stS}${c.streak.best>c.streak.current?" · "+fmt(t.bestS,{n:c.streak.best}):""}</small></div></div>
+    <div class="goal"><b>${fmt(t.classN,{g:u.grade})}: ⚡ ${c.classPoints} GOOD</b><p>${t.classP}</p></div>
+    <div class="sec-t"><h3>${t.myClubs}</h3><small>${c.clubs.length}</small></div><div class="tcard">${c.clubs.length?c.clubs.map(k=>`<div class="glog"><div>${esc(k.title)}<small>${esc(k.teacher||"")} · ${df({day:"numeric",month:"short"},new Date(k.last))}</small></div><b>${fmt(t.visitsN,{n:k.visits})}</b></div>`).join(""):`<p class="muted" style="margin:0">${t.noClubs}</p>`}</div>
+    <div class="sec-t"><h3>${t.histT}</h3><small>${c.missions.length}</small></div><div class="tcard">${c.missions.length?c.missions.map(k=>`<div class="glog"><div>${esc(k.title)}<small>${esc(k.date||"")}</small></div><b>+${k.gp}</b></div>`).join(""):`<p class="muted" style="margin:0">${t.noHist}</p>`}</div>
+    <div class="sec-t"><h3>${t.histG}</h3></div><div class="tcard">${c.log.length?c.log.map(e=>`<div class="glog"><div>${esc(t.gT[e.type]||e.type)}${e.reason?" · "+esc(e.reason):""}<small>${esc(e.title||"")} · ${df({day:"numeric",month:"short"},new Date(e.t))}</small></div><b class="${e.a<0?"neg":""}">${e.a>0?"+":""}${e.a}</b></div>`).join(""):`<p class="muted" style="margin:0">${t.noG}</p>`}</div>`;
   }
 }
 $("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;S.tab=+b.dataset.t;tick();render();$("view").scrollTop=0};
@@ -486,6 +518,7 @@ async function openSheet(id,fetched){const t=L();let it=fetched||findItem(id);
     it.status!=="open"||isPast(it)?`<button class="big" disabled>${t.tClosed}</button>`:full(it)?`<button class="big" disabled>${t.full}</button>`:`<button class="big lime" id="joinB">${t.join}</button>`;
   $("sheet").innerHTML=`<div class="grab"></div><div class="ic ${COLORS[it.cat]}">${it.emoji}</div><h2>${esc(it.title)}</h2><p>${esc(it.desc)}</p>
   <div class="facts"><div>${t.when}<b>${esc(whenOf(it))}</b></div><div>${t.where}<b>${esc(it.where)}</b></div><div>${t.spots}<b>${it.count} / ${it.spots}</b></div><div>${it.type==="m"?t.reward:t.age}<b>${it.type==="m"?"⚡ +"+it.gp+" GOOD":esc(it.age)}</b></div>
+  <div style="grid-column:1/-1">${t.tPlace}<b>${esc(placeOf(it))}</b><a class="maplnk" target="_blank" rel="noopener" href="${esc(mapUrl(it))}">${t.onMap}</a></div>
   <div style="grid-column:1/-1">${t.by}<b>${esc(it.author)}</b></div></div>${btn}
   <button class="big" id="shareB" style="margin-top:8px;background:var(--soft);color:var(--ink)">${t.invite}</button>`;
   $("scrim").classList.add("on");$("sheet").classList.add("on");syncBack();
@@ -510,7 +543,7 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
   if(!S.cal){const d=m.date?new Date(m.date+"T00:00"):new Date();S.cal={y:d.getFullYear(),m:d.getMonth()}}
   let h=`<div class="top"><div><small>${t.tSub}</small><h2>${fmt(t.tHiN,{n:S.me.name.split(" ")[0]})}</h2></div>${S.admin?`<button class="gp" id="toA">${t.admBtn}</button>`:""}</div>
   ${S.sess&&S.sess.open?`<div class="ai"><small>🔴 ${t.liveT}</small><p>${esc(S.sess.title)} · ${fmt(t.hereN,{n:S.sess.here.length})}</p><button id="liveB">${t.open} →</button></div>`:""}
-  <div class="seg" style="margin-bottom:14px"><button data-tv="list" class="${S.tview==="list"?"on":""}">${t.tMine}</button><button data-tv="new" class="${S.tview==="new"?"on":""}">${m.id?t.editT:t.tNew}</button></div>`;
+  <div class="seg" style="margin-bottom:14px"><button data-tv="list" class="${S.tview==="list"?"on":""}">${t.tMine}</button><button data-tv="new" class="${S.tview==="new"?"on":""}">${m.id?t.editT:t.tNew}</button><button data-tv="cab" class="${S.tview==="cab"?"on":""}">${t.tCab}</button></div>`;
   if(S.tview==="new"){
     h+=`<div class="tcard">
       ${m.id?"":`<div class="seg">${t.tType.map((n,i)=>`<button data-ty="${"mc"[i]}" class="${m.type==="mc"[i]?"on":""}">${n}</button>`).join("")}</div>`}
@@ -518,13 +551,20 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
       <label class="flbl">${t.tDesc}</label><textarea class="fld" id="nDesc" maxlength="400" placeholder="${t.tDescPh}">${esc(m.desc)}</textarea>
       <label class="flbl">${t.tDate}${m.date?": <b style='color:var(--ink)'>"+esc(whenOf({date:m.date}))+"</b>":""}</label>${calHTML(m.date)}
       <div class="frow"><div><label class="flbl">${t.tTime}</label><input class="fld" id="nTime" type="time" value="${esc(m.time)}"></div>
-      <div><label class="flbl">${t.tWhere}</label><input class="fld" id="nWhere" maxlength="40" placeholder="${t.tWherePh}" value="${esc(m.where)}"></div></div>
+      <div><label class="flbl">${t.tRoom}</label><input class="fld" id="nWhere" maxlength="40" placeholder="${t.tWherePh}" value="${esc(m.where)}"></div></div>
+      <label class="flbl">${t.tPlace}</label><div class="place">
+        <input class="fld" id="nSchool" maxlength="60" placeholder="${t.tSchool}" value="${esc(m.school)}">
+        <select class="fld" id="nDistrict">${t.districts.map((d,i)=>`<option value="${i}" ${+m.district===i?"selected":""}>${esc(d+t.dSuf)}</option>`).join("")}</select>
+        <input class="fld" id="nAddress" maxlength="120" placeholder="${t.tAddressPh}" value="${esc(m.address)}">
+        ${m.lat?`<div class="pin">${t.pinOk} <small>${m.lat.toFixed(4)}, ${m.lng.toFixed(4)}</small><button class="lnk" id="pinX">${t.pinDel}</button></div>`:`<button class="pinb" id="pinB">${t.pinB}</button>`}
+        <p class="rule" style="text-align:left;margin:4px 2px 0">${t.pinHint}</p></div>
       <label class="flbl">${t.tCat}</label><div class="cats">${t.interests.map((n,i)=>`<button data-cat="${i}" class="${m.cat===i?"on":""}">${INT_E[i]} ${n}</button>`).join("")}</div>
       <label class="flbl">${t.tAge}</label><div class="seg">${AGES.map(a=>`<button data-age="${a}" class="${m.age===a?"on":""}">${a}</button>`).join("")}</div>
       <label class="flbl">${t.tSpots}</label><div class="step"><button data-n="-1">−</button><b>${m.spots}</b><button data-n="1">+</button></div>
       ${m.type==="m"?`<label class="flbl">${t.tReward}</label><div class="seg">${GPS.map(g=>`<button data-gp="${g}" class="${m.gp===g?"on":""}">+${g}</button>`).join("")}</div>`:""}
       <div class="err" id="err"></div><button class="big lime" id="pub">${m.id?t.save:t.tPublish}</button></div><p class="rule">🛡️ ${t.tRule}</p>`;
-  } else if(!S.data){h+=`<div class="spin" style="margin-top:40px"></div>`}
+  } else if(S.tview==="cab"){h+=teacherCab(t)}
+  else if(!S.data){h+=`<div class="spin" style="margin-top:40px"></div>`}
   else if(!mine.length){h+=`<p class="muted">${t.tNone}</p>`}
   else{
     h+=mine.map(it=>`<div class="tcard"><div class="hd"><div class="ic ${COLORS[it.cat]}">${it.emoji}</div><div><b>${esc(it.title)}</b><div class="meta">${isPast(it)?"⏱ "+t.past+" · ":""}${esc(whenOf(it))} · ${esc(it.where)} · ${it.count}/${it.spots}${it.type==="m"?" · +"+it.gp+" GOOD":""}</div></div></div>`+
@@ -537,10 +577,12 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
   const ta=$("toA");if(ta)ta.onclick=openAdmin;
   const lb=$("liveB");if(lb)lb.onclick=()=>openSess();
   v.querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>{b.disabled=true;openSess(b.dataset.ss)});
-  const keep=()=>{const g=id=>$(id)?$(id).value:"";if($("nTitle")){m.title=g("nTitle");m.desc=g("nDesc");m.time=g("nTime");m.where=g("nWhere")}};
+  const keep=()=>{const g=id=>$(id)?$(id).value:"";if($("nTitle")){m.title=g("nTitle");m.desc=g("nDesc");m.time=g("nTime");m.where=g("nWhere");m.school=g("nSchool");m.district=+g("nDistrict");m.address=g("nAddress")}};
   const re=()=>{keep();render();syncBack()};
-  const blank=()=>({type:m.type,title:"",desc:"",cat:m.cat,age:m.age,spots:5,gp:m.gp||20,date:"",time:"15:00",where:""});
-  v.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{if(b.dataset.tv==="list"&&S.nm.id)S.nm=blank();S.tview=b.dataset.tv;re()});
+  const blank=()=>({type:m.type,title:"",desc:"",cat:m.cat,age:m.age,spots:5,gp:m.gp||20,date:"",time:"15:00",where:"",...PLACE});
+  const pb0=$("pinB");if(pb0)pb0.onclick=()=>{keep();pinHere(p=>{m.lat=p.lat;m.lng=p.lng;haptic("success");re()})};
+  const px=$("pinX");if(px)px.onclick=()=>{keep();m.lat=m.lng=null;re()};
+  v.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{if(b.dataset.tv!=="new"&&S.nm.id)S.nm=blank();S.tview=b.dataset.tv;if(S.tview==="cab")S.tcab=null;re()});
   v.querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{m.type=b.dataset.ty;re()});
   v.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{m.cat=+b.dataset.cat;re()});
   v.querySelectorAll("[data-age]").forEach(b=>b.onclick=()=>{m.age=b.dataset.age;re()});
@@ -555,7 +597,7 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
     if(r.ok){haptic("success");toast(m.id?t.saved:t.created);S.nm=blank();S.cal=null;S.tview="list";render();syncBack()}
     else{pb.disabled=false;$("err").textContent=r.error==="spots_below_count"?t.spotsLow:t.errP;haptic("error")}};
   v.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{const it=mine.find(x=>x.id===b.dataset.ed);
-    S.nm={id:it.id,type:it.type,title:it.title,desc:it.desc,cat:it.cat,age:it.age,spots:it.spots,gp:it.gp||20,date:it.date,time:it.time,where:it.where};
+    S.nm={id:it.id,type:it.type,title:it.title,desc:it.desc,cat:it.cat,age:it.age,spots:it.spots,gp:it.gp||20,date:it.date,time:it.time,where:it.where,school:it.school,district:it.district,address:it.address,lat:it.lat,lng:it.lng};
     S.cal=null;S.tview="new";render();syncBack();$("view").scrollTop=0});
   v.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>share(mine.find(x=>x.id===b.dataset.sh)));
   v.querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await load("confirm",{id:b.dataset.ok,student:b.dataset.st});
@@ -566,8 +608,6 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
     tg&&tg.showConfirm?tg.showConfirm(q,go):go(window.confirm(q))});
 }
 // --- club sessions: the teacher shows a QR that changes every 20 s; students scan it ---
-const LV=[0,100,250,500,1000,2000];
-const lvlOf=p=>{let i=0;while(i+1<LV.length&&p>=LV[i+1])i++;return i};
 let sessTimer=null;
 async function sessCall(action,extra){const r=await api("attend",{action,...extra}).catch(()=>({}));if(r.session!==undefined)S.sess=r.session;return r}
 async function loadSess(){await sessCall("current");render()}
@@ -600,13 +640,30 @@ function renderSess(t,v){const s=S.sess;S.reason=S.reason||0;
     const go=ok=>{if(ok)act(b,"revoke",{student:b.dataset.rv})};tg&&tg.showConfirm?tg.showConfirm(q,go):go(window.confirm(q))});
   const eb=$("endS");if(eb)eb.onclick=()=>{const go=ok=>{if(ok){clearTimeout(sessTimer);act(eb,"end",{},t.ended)}};tg&&tg.showConfirm?tg.showConfirm(t.endQ,go):go(window.confirm(t.endQ))};
 }
+// Teacher cabinet: experience level, what they ran and how much GOOD reached students.
+function teacherCab(t){const c=S.tcab;
+  if(!c){if(!S.tcabLoading){S.tcabLoading=true;api("attend",{action:"cabinet"}).then(r=>{S.tcabLoading=false;if(r.ok){S.tcab=r;render()}}).catch(()=>{S.tcabLoading=false})}return `<div class="spin" style="margin-top:40px"></div>`}
+  const lv=c.level,pr=Math.round((lv.visits-lv.from)/(lv.next-lv.from)*100);
+  return `<div class="lvl"><div class="row">${t.lvl} ${lv.n} · ${t.tLvlN[Math.min(lv.n,7)-1]} <span>${lv.visits} / ${lv.next}</span></div><div class="bar"><i style="width:${pr}%"></i></div><small style="opacity:.7;font-weight:700;font-size:11px">${t.tExp}</small></div>
+  <div class="stats"><div><b>🎨 ${c.clubs}</b><small>${t.tsC}</small></div><div><b>🎯 ${c.missions}</b><small>${t.tsM}</small></div><div><b>📅 ${c.sessions}</b><small>${t.tsS}</small></div><div><b>🎒 ${c.students}</b><small>${t.tsU}</small></div>
+  <div><b>✅ ${c.checkins}</b><small>${t.tsK}</small></div><div><b>👥 ${c.avg}</b><small>${t.tsA}</small></div><div><b>⚡ ${c.given.total}</b><small>${t.tsG}</small></div><div><b>🔥 ${c.streak.current}</b><small>${t.tsW}${c.streak.best>c.streak.current?" · "+fmt(t.bestS,{n:c.streak.best}):""}</small></div></div>
+  <div class="tcard"><p class="meta">${fmt(t.tGiven,{a:c.given.attendance,b:c.given.bonus,c:c.given.missions})}</p><p class="meta" style="margin-top:6px">${fmt(t.tBw,{a:c.bonusWeek,b:c.bonusWeekCap})}</p>${c.since?`<p class="meta" style="margin-top:6px">${fmt(t.tSince,{d:df({day:"numeric",month:"long",year:"numeric"},new Date(c.since))})}</p>`:""}</div>`;
+}
+// Current position: Telegram's LocationManager where available, the browser's geolocation otherwise.
+function pinHere(done){const t=L(),fail=()=>{haptic("error");toast(t.pinErr)};
+  const ok=p=>p&&p.latitude?done({lat:p.latitude,lng:p.longitude}):fail();
+  const lm=tg&&tg.LocationManager;
+  if(lm&&tg.isVersionAtLeast&&tg.isVersionAtLeast("8.0")){try{return lm.init(()=>{if(!lm.isLocationAvailable)return web();lm.getLocation(p=>p?ok(p):web())})}catch(e){}}
+  web();
+  function web(){if(!navigator.geolocation)return fail();navigator.geolocation.getCurrentPosition(p=>ok(p.coords),fail,{enableHighAccuracy:true,timeout:15000})}
+}
 // Student: Telegram's own QR scanner; the phone camera works too (the code is a bot link).
 function scan(){const t=L();
   if(!(tg&&tg.showScanQrPopup&&tg.isVersionAtLeast&&tg.isVersionAtLeast("6.4"))){toast(t.noScan);return}
   tg.showScanQrPopup({text:t.scanTxt},txt=>{if(!/q_[0-9a-f]{8}_/.test(txt||""))return false;checkin(txt);return true});
 }
 async function checkin(code){const t=L();const r=await api("attend",{action:"checkin",code}).catch(()=>({}));
-  if(r.ok){haptic("success");S.hist=null;toast(r.capped?t.ciCapped:fmt(t.ciOk,{t:r.title,p:r.pts+(r.streakBonus||0)}));load()}
+  if(r.ok){haptic("success");S.cab=null;toast(r.levelUp?fmt(t.lvlUp,{n:r.level.n}):r.capped?t.ciCapped:fmt(t.ciOk,{t:r.title,p:r.pts+(r.streakBonus||0)}));load()}
   else{haptic("error");toast({already:t.ciAlready,expired:t.ciExpired,closed:t.ciClosed,bad_code:t.ciBad}[r.error]||t.errP)}}
 
 function closeSheet(){$("scrim").classList.remove("on");$("sheet").classList.remove("on");syncBack()}

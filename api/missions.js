@@ -11,7 +11,7 @@
 //       uj:{student} set of mission ids, pts:{student}, cls:{grade} class total.
 const crypto = require("crypto");
 const { auth, getUser, kv, kvPipe, hash, tg, send } = require("./_lib");
-const { award, level } = require("./_attend");
+const { award } = require("./_attend");
 
 const AGES = ["7+", "10+", "11+", "12+", "14+"];
 const GPS = [10, 20, 30, 40, 50];
@@ -32,8 +32,22 @@ const view = (m, uid) => {
   const states = Object.values(m.joins);
   return { id: m.id, type: m.type, title: m.title, desc: m.desc, cat: m.cat, emoji: EMOJI[m.cat], gp: m.gp, spots: m.spots, age: m.age,
     date: m.date || "", time: m.time || "", when: m.when || "", where: m.where, author: m.authorName, mine: String(m.authorId) === uid,
+    school: m.school || SCHOOL.school, district: m.district ?? SCHOOL.district, address: m.address || SCHOOL.address,
+    lat: m.lat || null, lng: m.lng || null,
     status: m.status, count: states.length, done: states.filter(s => s === "done").length, my: m.joins[uid] || null, link: BOT_LINK(m.id) };
 };
+
+// Where it happens: school, district (index in DISTRICTS of Tashkent), street address and an optional map pin.
+// Defaults are School 61 itself, so a teacher only changes them for off-site events.
+const SCHOOL = { school: "Школа №61", district: 10, address: "Авиасозлар-1, 78" };
+const DISTRICTS = 12;
+function place(x) {
+  const school = clean(x.school, 60) || SCHOOL.school, address = clean(x.address, 120) || SCHOOL.address;
+  const d = parseInt(x.district, 10), district = d >= 0 && d < DISTRICTS ? d : SCHOOL.district;
+  const lat = Number(x.lat), lng = Number(x.lng);
+  const pin = lat >= 37 && lat <= 46 && lng >= 55 && lng <= 74; // inside Uzbekistan
+  return { school, district, address, lat: pin ? Math.round(lat * 1e5) / 1e5 : null, lng: pin ? Math.round(lng * 1e5) / 1e5 : null };
+}
 
 // Validated mission fields from the client; returns null when required ones are missing.
 function fields(x) {
@@ -41,14 +55,14 @@ function fields(x) {
   const f = { type, title: clean(x.title, 80), desc: clean(x.desc, 400), cat: Math.max(0, Math.min(7, parseInt(x.cat, 10) || 0)),
     gp: type === "m" && GPS.includes(+x.gp) ? +x.gp : 0, spots: Math.max(1, Math.min(40, parseInt(x.spots, 10) || 5)),
     age: AGES.includes(x.age) ? x.age : "10+", date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : "",
-    time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : "", where: clean(x.where, 40) };
+    time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : "", where: clean(x.where, 40), ...place(x) };
   if (f.title.length < 3 || !f.date || !f.where || (type === "m" && !f.gp)) return null;
   return f;
 }
 
 async function points(u) {
   const [p, c] = await kvPipe([["GET", `pts:${u.id}`], ["GET", `cls:${u.grade}`]]);
-  return { points: Number(p || 0), classPoints: Number(c || 0), level: level(Number(p || 0)) };
+  return { points: Number(p || 0), classPoints: Number(c || 0) };
 }
 
 module.exports = async (req, res) => {
@@ -87,7 +101,7 @@ module.exports = async (req, res) => {
       const f = fields({ ...b.mission, type: m.type });
       if (!f) return send(res, 400, { error: "bad_input" });
       if (f.spots < Object.keys(m.joins).length) return send(res, 409, { error: "spots_below_count" });
-      const moved = f.date !== m.date || f.time !== m.time || f.where !== m.where;
+      const moved = f.date !== m.date || f.time !== m.time || f.where !== m.where || f.address !== m.address;
       Object.assign(m, f, { when: "", updatedAt: Date.now() });
       await save(m);
       if (moved) for (const sid of Object.keys(m.joins))

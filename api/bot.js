@@ -36,13 +36,15 @@ async function checkInText(userId, text, appUrl) {
   const r = await A.checkIn(me, s, "qr");
   if (r.error === "already") return { text: `Вы уже отмечены на «${s.title}» ✓` };
   if (r.error) return { text: "Не получилось отметиться." };
-  const total = Number(await kv("GET", `pts:${me.id}`) || 0);
+  const cab = await A.studentCabinet(me);
   const lines = [`✅ Отмечено: «${s.title}»`];
   if (r.capped) lines.push("Сегодня баллы за посещение уже начислены 3 раза, эта отметка без баллов.");
   else lines.push(`⚡ +${r.pts} GOOD`);
   if (r.streakBonus) lines.push(`🔥 Серия ${r.streak} занятий подряд: +${r.streakBonus} GOOD`);
   else if (r.streak > 1) lines.push(`🔥 Серия: ${r.streak} подряд`);
-  lines.push(`\nВсего: ${total} GOOD · ${A.level(total).name}`);
+  if (cab.level.visits === cab.level.from && cab.level.n > 1) lines.push(`\n🎉 Новый уровень ${cab.level.n}: ${cab.level.name}!`);
+  lines.push(`\nВсего: ${cab.points} GOOD · уровень ${cab.level.n} (${cab.level.name}) · посещений: ${cab.visits}`);
+  if (cab.level.next) lines.push(`До уровня ${cab.level.n + 1}: ещё ${cab.level.next - cab.visits}`);
   return { text: lines.join("\n"), ...open };
 }
 

@@ -7,9 +7,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="/qrcode.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--ink:#16132B;--paper:#F6F4FF;--card:#fff;--soft:#E9E5F8;--muted:#6B6690;--lime:#C8FF3D;--violet:#7C5CFF;--pink:#FF5FA2;--sky:#41D3FF;--sun:#FFC83D}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -173,6 +172,28 @@ textarea.fld{min-height:84px;resize:vertical}
 .sess .acts button{font-weight:800;font-size:12px;padding:8px 8px;border-radius:11px;background:var(--lime)}.sess .acts button.no{background:var(--soft)}.sess .acts button:disabled{opacity:.35}
 .glog{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--soft);font-size:13px}.glog small{display:block;color:var(--muted);font-weight:700;font-size:11px}.glog b{white-space:nowrap}.glog b.neg{color:var(--pink)}
 .acts2{display:flex;gap:8px;margin-top:10px}.acts2 button{flex:1;padding:9px;border-radius:12px;background:var(--paper);font-weight:800;font-size:13px}
+/* UX pass: scrollable sheet with a close button, wrapping toasts, first-run guide */
+.sheet{max-height:90%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.sheet::-webkit-scrollbar{display:none}
+.sheet .x{position:absolute;top:12px;right:14px;width:36px;height:36px;border-radius:50%;background:var(--paper);font-size:16px;font-weight:800;color:var(--muted)}
+.sheet h2{padding-right:30px}
+.toast{white-space:normal;text-align:center;width:max-content;line-height:1.35}
+.tabs button{font-size:11px}
+.app.main>.mlang{display:none}
+.lrow{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 4px;font-weight:800;font-size:13px;color:var(--muted)}
+.lrow .mlang{position:static;display:inline-flex}
+.hw{background:#fff;border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:0 2px 0 var(--soft)}
+.hw>b{font-family:Unbounded,Manrope,sans-serif;font-size:15px;display:block;margin-bottom:12px}
+.hw ol{list-style:none;counter-reset:h;display:grid;gap:10px;margin-bottom:14px}
+.hw li{counter-increment:h;display:flex;gap:10px;font-size:14px;font-weight:700;line-height:1.4}
+.hw li:before{content:counter(h);flex:none;width:24px;height:24px;border-radius:8px;background:var(--lime);display:grid;place-items:center;font-size:13px;font-weight:800}
+.hw .big{padding:13px;font-size:14px}
+.earn{background:#fff;border-radius:18px;padding:4px 14px;margin-bottom:14px;box-shadow:0 2px 0 var(--soft)}
+.earn summary{font-weight:800;font-size:14px;padding:10px 0;cursor:pointer;list-style:none}.earn summary::-webkit-details-marker{display:none}
+.earn summary:after{content:"›";float:right;color:var(--muted);transition:transform .2s}.earn[open] summary:after{transform:rotate(90deg)}
+.earn li{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 8px 18px;line-height:1.4}
+.hint{font-size:11px;font-weight:700;color:var(--muted);text-align:center;margin:-6px 0 14px}
+@media (max-height:640px){.ob{padding-top:28px}.ob .hero-art{min-height:150px}.orb{width:140px;height:140px}.orb span{width:108px;height:108px;font-size:11px;gap:4px}.orb span img{width:48px;height:48px}.ob h2{font-size:23px}.ob p{margin-bottom:16px}}
 </style>
 </head>
 <body>
@@ -201,7 +222,7 @@ const T = {
     tabs:["Лента","Мои","Профиль"],forYou:"ДЛЯ ТЕБЯ",view:"Смотреть",all:"Всё",missions:"GOOD-миссии",clubs:"Кружки и события",
     noItems:"Пока нет открытых миссий. Учителя скоро добавят 🙌",join:"Записаться",joined:"Ты записан ✓",waitT:"Ждёт подтверждения учителя",full:"Мест нет",
     when:"Когда",where:"Где",spots:"Места",reward:"Награда",age:"Возраст",by:"Учитель",myM:"Мои миссии",empty:"Пока ничего — выбери в ленте!",
-    lvl:"Уровень",next:"до следующего уровня",badges:["Актив","Креатор","Команда","Лидер"],classN:"Класс {g}",classP:"вместе набрали",histT:"Выполнено",noHist:"Пока нет выполненных миссий",
+    lvl:"Уровень",toNext:"до следующего уровня",badges:["Актив","Креатор","Команда","Лидер"],classN:"Класс {g}",classP:"вместе набрали",histT:"Выполнено",noHist:"Пока нет выполненных миссий",
     toast:"⚡ <b>+{p} GOOD</b>",joinedT:"Записан! Учитель получил уведомление ✓",
     schT:"Наша школа",schA:"Авиасозлар-1, 78 · у рынка «Авиасозлар»",schH:"Пн–Сб 8:00–17:00",schB:"Автобусы 30, 50, 110",call:"Позвонить",map:"Карта",
     tMine:"Мои миссии",tNew:"+ Новая",tNone:"Вы ещё ничего не опубликовали. Нажмите «+ Новая».",tType:["Миссия","Кружок"],tTitle:"Название",tTitlePh:"Оформить зал к празднику",tDesc:"Описание",tDescPh:"Что нужно сделать",
@@ -213,7 +234,8 @@ const T = {
     forWhat:"За что бонус",reasons:["Активность","Помощь","Результат","Творчество"],poolL:"Фонд занятия: {p} из {m} GOOD · на неделю осталось {w}",revQ:"Убрать отметку «{n}»? Баллы спишутся.",bonusOk:"Бонус начислен ✓",
     bErr:{pool:"Фонд занятия исчерпан",student_session:"Этому ученику уже 10 GOOD за занятие",student_week:"Лимит: 20 GOOD от вас одному ученику в неделю",teacher_week:"Недельный лимит 300 GOOD исчерпан",too_late:"Прошло больше суток после занятия"},
     scanB:"📷 Отметиться на кружке",scanTxt:"Наведи камеру на QR на экране учителя",ciOk:"✅ «{t}» · <b>+{p} GOOD</b>",ciAlready:"Ты уже отмечен ✓",ciExpired:"QR устарел, отсканируй ещё раз",ciClosed:"Занятие уже закончилось",ciBad:"Это не QR кружка",ciCapped:"Отмечено ✓ (на сегодня баллы уже были)",ciStreak:"🔥 Серия {n}: +{p} GOOD",noScan:"Открой камеру телефона и наведи на QR учителя",
-    lvlN:["Новичок","Активист","Энтузиаст","Лидер","Амбассадор","Легенда"],maxLvl:"Максимальный уровень",histG:"История GOOD",noG:"Пока нет начислений",gT:{checkin:"Посещение",streak:"Серия",bonus:"Бонус учителя",mission:"Миссия",revoke:"Отмена"}},
+    lvlN:["Новичок","Активист","Энтузиаст","Лидер","Амбассадор","Легенда"],maxLvl:"Максимальный уровень",histG:"История GOOD",noG:"Пока нет начислений",gT:{checkin:"Посещение",streak:"Серия",bonus:"Бонус учителя",mission:"Миссия",revoke:"Отмена"},
+    hwT:"Как это работает",hw:["Записывайся на миссии и кружки в ленте","На кружке нажми «Отметиться» и наведи камеру на QR учителя","Копи GOOD, поднимай уровень и рейтинг своего класса"],hwB:"Понятно",earnT:"Как получить GOOD",earn:["+10 за посещение кружка по QR (до 3 раз в день)","+15 за каждое 4-е занятие подряд в одном кружке","+10…+50 за миссию, когда учитель подтвердит","до +10 бонус от учителя за активность на занятии"],badgeHint:"Значки открываются за 1, 3, 5 и 10 выполненных миссий",loadErr:"Не удалось загрузить. Проверьте интернет и попробуйте ещё раз.",toFeed:"Открыть ленту",langT:"Язык",close:"Закрыть",thwT:"С чего начать",thw:["Создайте кружок или миссию кнопкой «+ Новая»","Ученики записываются, бот присылает вам уведомление","На занятии нажмите «▶ Начать занятие» и покажите QR: ученики отмечаются, баллы начисляются сами"],tFirst:"+ Создать первую"},
   uz:{o1t:"61-maktabga xush kelibsan!",o1p:"Toshkent, Yashnobod tumani. Barcha to‘garaklar, tadbirlar va GOOD-missiyalar — bitta joyda.",o1b:"🎒 Men o‘quvchiman",o1x:"🧑‍🏫 Men o‘qituvchiman",
     o2t:"Senga nima qiziq?",o2p:"Kamida 2 ta tanla — senga mos missiyalarni topamiz.",o2b:"Davom etish",interests:["Sport","IT","Ijod","Kitoblar","Media","Ekologiya","Musiqa","Fan"],
     loading:"Yuklanmoqda…",notgT:"Telegram’da oching",notgP:"Ilova maktabning @goodaiuz_bot Telegram-boti ichida ishlaydi.",notgB:"Botni ochish",
@@ -227,7 +249,7 @@ const T = {
     tabs:["Lenta","Meniki","Profil"],forYou:"SEN UCHUN",view:"Ko‘rish",all:"Hammasi",missions:"GOOD-missiyalar",clubs:"To‘garaklar va tadbirlar",
     noItems:"Hozircha ochiq missiyalar yo‘q. O‘qituvchilar tez orada qo‘shadi 🙌",join:"Yozilish",joined:"Yozilding ✓",waitT:"O‘qituvchi tasdig‘i kutilmoqda",full:"Joy yo‘q",
     when:"Qachon",where:"Qayerda",spots:"Joylar",reward:"Mukofot",age:"Yosh",by:"O‘qituvchi",myM:"Mening missiyalarim",empty:"Hozircha hech narsa — lentadan tanla!",
-    lvl:"Daraja",next:"keyingi darajagacha",badges:["Faol","Ijodkor","Jamoa","Lider"],classN:"{g} sinf",classP:"birgalikda to‘pladi",histT:"Bajarilgan",noHist:"Hali bajarilgan missiya yo‘q",
+    lvl:"Daraja",toNext:"keyingi darajagacha",badges:["Faol","Ijodkor","Jamoa","Lider"],classN:"{g} sinf",classP:"birgalikda to‘pladi",histT:"Bajarilgan",noHist:"Hali bajarilgan missiya yo‘q",
     toast:"⚡ <b>+{p} GOOD</b>",joinedT:"Yozilding! O‘qituvchiga xabar ketdi ✓",
     schT:"Bizning maktab",schA:"Aviasozlar-1, 78 · «Aviasozlar» bozori yonida",schH:"Dush–Shan 8:00–17:00",schB:"Avtobus 30, 50, 110",call:"Qo‘ng‘iroq",map:"Xarita",
     tMine:"Mening missiyalarim",tNew:"+ Yangi",tNone:"Hali hech narsa e’lon qilmadingiz. «+ Yangi» ni bosing.",tType:["Missiya","To‘garak"],tTitle:"Nomi",tTitlePh:"Bayram uchun zalni bezash",tDesc:"Tavsif",tDescPh:"Nima qilish kerak",
@@ -239,7 +261,8 @@ const T = {
     forWhat:"Bonus nima uchun",reasons:["Faollik","Yordam","Natija","Ijod"],poolL:"Mashg‘ulot fondi: {p} / {m} GOOD · haftaga qoldi {w}",revQ:"«{n}» belgisi olib tashlansinmi? Ballar qaytariladi.",bonusOk:"Bonus berildi ✓",
     bErr:{pool:"Mashg‘ulot fondi tugadi",student_session:"Bu o‘quvchiga mashg‘ulotda 10 GOOD berildi",student_week:"Limit: bitta o‘quvchiga haftasiga 20 GOOD",teacher_week:"Haftalik 300 GOOD limiti tugadi",too_late:"Mashg‘ulotdan bir kundan ko‘p o‘tdi"},
     scanB:"📷 To‘garakda belgilanish",scanTxt:"Kamerani o‘qituvchi ekranidagi QR’ga qarat",ciOk:"✅ «{t}» · <b>+{p} GOOD</b>",ciAlready:"Sen allaqachon belgilangansan ✓",ciExpired:"QR eskirdi, qayta skanerla",ciClosed:"Mashg‘ulot tugagan",ciBad:"Bu to‘garak QR’i emas",ciCapped:"Belgilandi ✓ (bugungi ballar olingan)",ciStreak:"🔥 Seriya {n}: +{p} GOOD",noScan:"Telefon kamerasini oching va o‘qituvchi QR’iga qarating",
-    lvlN:["Yangi","Faol","Ishqiboz","Lider","Ambassador","Afsona"],maxLvl:"Eng yuqori daraja",histG:"GOOD tarixi",noG:"Hali ballar yo‘q",gT:{checkin:"Qatnashish",streak:"Seriya",bonus:"O‘qituvchi bonusi",mission:"Missiya",revoke:"Bekor qilish"}},
+    lvlN:["Yangi","Faol","Ishqiboz","Lider","Ambassador","Afsona"],maxLvl:"Eng yuqori daraja",histG:"GOOD tarixi",noG:"Hali ballar yo‘q",gT:{checkin:"Qatnashish",streak:"Seriya",bonus:"O‘qituvchi bonusi",mission:"Missiya",revoke:"Bekor qilish"},
+    hwT:"Bu qanday ishlaydi",hw:["Lentadagi missiya va to‘garaklarga yozil","To‘garakda «Belgilanish»ni bos va kamerani o‘qituvchi QR’iga qarat","GOOD to‘pla, darajangni va sinfing reytingini oshir"],hwB:"Tushunarli",earnT:"GOOD qanday olinadi",earn:["To‘garakka QR orqali kelganing uchun +10 (kuniga 3 martagacha)","Bitta to‘garakda ketma-ket har 4-mashg‘ulot uchun +15","Missiya uchun +10…+50, o‘qituvchi tasdiqlaganda","Mashg‘ulotdagi faollik uchun o‘qituvchidan +10 gacha bonus"],badgeHint:"Nishonlar 1, 3, 5 va 10 ta bajarilgan missiya uchun ochiladi",loadErr:"Yuklab bo‘lmadi. Internetni tekshiring va qayta urinib ko‘ring.",toFeed:"Lentani ochish",langT:"Til",close:"Yopish",thwT:"Nimadan boshlash kerak",thw:["«+ Yangi» tugmasi bilan to‘garak yoki missiya yarating","O‘quvchilar yoziladi, bot sizga xabar yuboradi","Mashg‘ulotda «▶ Mashg‘ulotni boshlash»ni bosing va QR’ni ko‘rsating: o‘quvchilar belgilanadi, ballar o‘zi tushadi"],tFirst:"+ Birinchisini yaratish"},
   en:{o1t:"Welcome to School 61!",o1p:"Tashkent, Yashnobod district. Every club, event and GOOD mission in one place.",o1b:"🎒 I'm a student",o1x:"🧑‍🏫 I'm a teacher",
     o2t:"What are you into?",o2p:"Pick at least 2 — we'll match missions to you.",o2b:"Continue",interests:["Sports","IT","Art","Books","Media","Ecology","Music","Science"],
     loading:"Loading…",notgT:"Open in Telegram",notgP:"The app runs inside the school’s Telegram bot @goodaiuz_bot.",notgB:"Open the bot",
@@ -253,7 +276,7 @@ const T = {
     tabs:["Feed","Mine","Profile"],forYou:"FOR YOU",view:"View",all:"All",missions:"GOOD missions",clubs:"Clubs & events",
     noItems:"No open missions yet. Teachers will add some soon 🙌",join:"Sign up",joined:"You're in ✓",waitT:"Waiting for the teacher to confirm",full:"No spots left",
     when:"When",where:"Where",spots:"Spots",reward:"Reward",age:"Age",by:"Teacher",myM:"My missions",empty:"Nothing yet — pick one from the feed!",
-    lvl:"Level",next:"to next level",badges:["Active","Creator","Team","Leader"],classN:"Class {g}",classP:"earned together",histT:"Completed",noHist:"No completed missions yet",
+    lvl:"Level",toNext:"to next level",badges:["Active","Creator","Team","Leader"],classN:"Class {g}",classP:"earned together",histT:"Completed",noHist:"No completed missions yet",
     toast:"⚡ <b>+{p} GOOD</b>",joinedT:"You're in! The teacher was notified ✓",
     schT:"Our school",schA:"Aviasozlar-1, 78 · by Aviasozlar bazaar",schH:"Mon–Sat 8:00–17:00",schB:"Buses 30, 50, 110",call:"Call",map:"Map",
     tMine:"My missions",tNew:"+ New",tNone:"You haven’t published anything yet. Tap “+ New”.",tType:["Mission","Club"],tTitle:"Title",tTitlePh:"Decorate the hall for the holiday",tDesc:"Description",tDescPh:"What needs doing",
@@ -265,11 +288,11 @@ const T = {
     forWhat:"Bonus for",reasons:["Activity","Help","Result","Creativity"],poolL:"Session pool: {p} of {m} GOOD · left this week {w}",revQ:"Remove “{n}”’s check-in? Points will be taken back.",bonusOk:"Bonus sent ✓",
     bErr:{pool:"Session pool is used up",student_session:"This student already got 10 GOOD this session",student_week:"Limit: 20 GOOD from you per student per week",teacher_week:"Weekly 300 GOOD limit reached",too_late:"More than 24 hours since the session"},
     scanB:"📷 Check in at a club",scanTxt:"Point the camera at the QR on the teacher’s screen",ciOk:"✅ “{t}” · <b>+{p} GOOD</b>",ciAlready:"You’re already checked in ✓",ciExpired:"QR expired, scan again",ciClosed:"The session has ended",ciBad:"That’s not a club QR",ciCapped:"Checked in ✓ (today’s points already earned)",ciStreak:"🔥 Streak {n}: +{p} GOOD",noScan:"Open your phone camera and point it at the teacher’s QR",
-    lvlN:["Newbie","Activist","Enthusiast","Leader","Ambassador","Legend"],maxLvl:"Top level",histG:"GOOD history",noG:"No points yet",gT:{checkin:"Attendance",streak:"Streak",bonus:"Teacher bonus",mission:"Mission",revoke:"Removed"}}
+    lvlN:["Newbie","Activist","Enthusiast","Leader","Ambassador","Legend"],maxLvl:"Top level",histG:"GOOD history",noG:"No points yet",gT:{checkin:"Attendance",streak:"Streak",bonus:"Teacher bonus",mission:"Mission",revoke:"Removed"},
+    hwT:"How it works",hw:["Sign up for missions and clubs in the feed","At the club, tap “Check in” and point the camera at the teacher’s QR","Earn GOOD, level up and lift your class in the ranking"],hwB:"Got it",earnT:"How to earn GOOD",earn:["+10 for attending a club via QR (up to 3 a day)","+15 for every 4th session in a row of one club","+10…+50 for a mission once the teacher confirms","up to +10 teacher bonus for being active in a session"],badgeHint:"Badges unlock at 1, 3, 5 and 10 completed missions",loadErr:"Couldn’t load. Check your connection and try again.",toFeed:"Open the feed",langT:"Language",close:"Close",thwT:"Getting started",thw:["Create a club or a mission with “+ New”","Students sign up and the bot notifies you","At the session, tap “▶ Start session” and show the QR: students check in and points are added automatically"],tFirst:"+ Create the first one"}
 };
 const INT_E=["⚽","💻","🎨","📚","📸","🌱","🎧","🔬"];
 const COLORS=["c-lime","c-sky","c-pink","c-sun","c-violet","c-lime","c-violet","c-sky"];
-const CATS=[0,1,2,4,5];
 const LETTERS="АБВГДЕЖЗИК".split("");
 const AGES=["7+","10+","11+","12+","14+"],GPS=[10,20,30,40,50];
 const BOT="https://t.me/goodaiuz_bot";
@@ -293,7 +316,8 @@ const haptic=t=>{try{tg.HapticFeedback.notificationOccurred(t)}catch(e){}};
 const tick=()=>{try{tg.HapticFeedback.selectionChanged()}catch(e){}};
 
 async function api(path,body={}){
-  const r=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:INIT,...body})});
+  const ac=window.AbortController?new AbortController():null,to=ac&&setTimeout(()=>ac.abort(),15000);
+  const r=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:INIT,...body}),signal:ac&&ac.signal}).finally(()=>clearTimeout(to));
   const j=await r.json().catch(()=>({}));
   return {ok:r.ok,code:r.status,...j};
 }
@@ -304,6 +328,7 @@ if(tg){try{tg.ready();tg.expand();tg.setHeaderColor("#F6F4FF");tg.setBackgroundC
 async function boot(){
   if(!INIT){S.scr="notg";return paint()}
   S.scr="loading";paint();
+  S.pre=api("missions",{action:"list"}).catch(()=>({}));
   try{const r=await api("me");if(!r.ok)throw r;applyMe(r)}catch(e){S.scr="error";paint()}
 }
 function applyMe(r){
@@ -312,13 +337,15 @@ function applyMe(r){
   if(!u)S.scr="role";
   else if(u.role==="teacher"&&u.status==="pending")S.scr="pending";
   else if(u.role==="teacher"&&u.status==="rejected")S.scr="rejected";
-  else{S.scr=null;if(u.role==="student")S.ints=new Set(u.interests);load();if(u.role==="teacher")loadSess()}
+  else{S.scr=null;if(u.role==="student")S.ints=new Set(u.interests);load();if(u.role==="teacher"){needQR();loadSess()}}
   paint();
 }
 // Missions, sign-ups and points for the current user; every action returns the fresh state.
-async function load(action,extra){
-  const r=await api("missions",{action:action||"list",...extra}).catch(()=>({}));
-  if(r.items||r.mine){S.data=r;render()}
+async function load(action,extra){let r;
+  if(!action&&S.pre){const p=S.pre;S.pre=null;r=await p;if(!r.items&&!r.mine)r=null}
+  if(!r)r=await api("missions",{action:action||"list",...extra}).catch(()=>({}));
+  if(r.items||r.mine){S.data=r;S.loadErr=false;render()}
+  else if(!action&&!S.data){S.loadErr=true;render()}
   if(S.openId&&S.data){const id=S.openId;S.openId=null;openSheet(id)}
   return r;
 }
@@ -340,11 +367,16 @@ function setLang(l){S.lang=l;try{localStorage.setItem("lang",l)}catch(e){}docume
   document.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",b.dataset.l===l));
   closeSheet();paint();
 }
-document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+document.addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(b)setLang(b.dataset.l)});
+const langRow=t=>`<div class="lrow">${t.langT}<div class="mlang">${["uz","ru","en"].map(l=>`<button data-l="${l}" class="${S.lang===l?"on":""}">${l.toUpperCase()}</button>`).join("")}</div></div>`;
+const loadErrHTML=t=>`<div class="center" style="padding-top:90px"><div class="em">📡</div><p class="muted">${t.loadErr}</p><button class="big lime" id="reload">${t.retry}</button></div>`;
+const bindReload=()=>{const b=$("reload");if(b)b.onclick=()=>{S.loadErr=false;render();load()}};
+let seenHow=false;try{seenHow=!!localStorage.getItem("hw1")}catch(e){}
 
 function paint(){
   const s=$("scr");
   if(S.scr&&!S.adminOpen){s.classList.remove("hide");s.innerHTML=screen(L());bindScreen()}else{s.classList.add("hide");s.innerHTML=""}
+  $("app").classList.toggle("main",!S.scr||S.adminOpen);
   render();syncBack();
 }
 const opts=(arr,sel,ph)=>`<option value="" disabled ${sel?"":"selected"}>${ph}</option>`+arr.map(v=>`<option ${String(v)===String(sel)?"selected":""}>${v}</option>`).join("");
@@ -422,7 +454,7 @@ const df=(o,d)=>{try{return new Intl.DateTimeFormat(LOC[S.lang],o).format(d)}cat
 const whenOf=it=>it.date?df({weekday:"short",day:"numeric",month:"short"},new Date(it.date+"T00:00"))+(it.time?" · "+it.time:""):(it.when||"");
 const isPast=it=>it.date&&it.date<today();
 function itemRow(it){const t=L();
-  let tag=it.type==="m"?`+${it.gp}`:t.join,cls=it.type==="m"?"":"club";
+  let tag=it.type==="m"?`⚡+${it.gp}`:t.join,cls=it.type==="m"?"":"club";
   if(it.my==="done"){tag="✓ +"+it.gp;cls="done"}else if(it.my){tag="✓";cls="done"}else if(full(it)||it.status!=="open"){tag="—";cls="club"}
   return `<button class="item" data-id="${esc(it.id)}"><div class="ic ${COLORS[it.cat]}">${it.emoji}</div><div><b>${esc(it.title)}</b><span class="meta">${esc(whenOf(it))} · ${it.count}/${it.spots}</span><div class="bar"><i style="width:${Math.min(100,it.count/it.spots*100)}%"></i></div></div><span class="tag ${cls}">${tag}</span></button>`}
 
@@ -433,7 +465,7 @@ function render(){const t=L(),v=$("view"),u=S.me;
   if(!showApp)return;
   if(S.adminOpen)return renderAdmin(t,v);
   if(u.role==="teacher")return S.sessOpen?renderSess(t,v):renderTeacher(t,v);
-  if(!S.data){v.innerHTML=`<div class="center" style="padding-top:120px"><div class="spin"></div></div>`;return}
+  if(!S.data){$("tabs").style.display="none";v.innerHTML=S.loadErr?loadErrHTML(t):`<div class="center" style="padding-top:120px"><div class="spin"></div></div>`;bindReload();return}
   $("tabs").innerHTML=["🏠","🎯","😎"].map((e,i)=>`<button class="${S.tab===i?"on":""}" data-t="${i}"><span class="e">${e}</span>${t.tabs[i]}</button>`).join("");
   const pts=S.data.points;
   const top=`<div class="top"><div><small>${fmt(t.gradeN,{g:u.grade})}</small><h2>${fmt(t.hiN,{n:u.name.split(" ")[0]})}</h2></div><span class="gp">⚡ ${pts} GOOD</span></div>`;
@@ -441,30 +473,36 @@ function render(){const t=L(),v=$("view"),u=S.me;
   if(S.tab===0){
     const pass=it=>S.filter<0||it.cat===S.filter;
     const pick=open.find(it=>S.ints.has(it.cat)&&!it.my&&!full(it));
+    // Filter chips only for categories that have something open right now.
+    const cats=[...new Set(open.map(it=>it.cat))].sort((a,b)=>a-b);if(!cats.includes(S.filter))S.filter=-1;
     const ms=open.filter(it=>it.type==="m"&&pass(it)),cs=open.filter(it=>it.type==="c"&&pass(it));
-    v.innerHTML=top+`<button class="big lime" id="scanB" style="margin-bottom:14px">${t.scanB}</button>`+(pick?`<div class="ai"><small>${t.forYou}</small><p>${esc(pick.title)} — ${esc(whenOf(pick))}</p><button data-id="${esc(pick.id)}">${t.view} →</button></div>`:"")+
-    `<div class="filters"><button class="${S.filter<0?"on":""}" data-f="-1">🔥 ${t.all}</button>${CATS.map(i=>`<button class="${S.filter===i?"on":""}" data-f="${i}">${INT_E[i]} ${t.interests[i]}</button>`).join("")}</div>
+    const how=seenHow?"":`<div class="hw"><b>${t.hwT}</b><ol>${t.hw.map(x=>`<li>${x}</li>`).join("")}</ol><button class="big" id="hwB">${t.hwB}</button></div>`;
+    v.innerHTML=top+how+`<button class="big lime" id="scanB" style="margin-bottom:14px">${t.scanB}</button>`+(pick?`<div class="ai"><small>${t.forYou}</small><p>${esc(pick.title)} — ${esc(whenOf(pick))}</p><button data-id="${esc(pick.id)}">${t.view} →</button></div>`:"")+
+    `${cats.length>1?`<div class="filters"><button class="${S.filter<0?"on":""}" data-f="-1">🔥 ${t.all}</button>${cats.map(i=>`<button class="${S.filter===i?"on":""}" data-f="${i}">${INT_E[i]} ${t.interests[i]}</button>`).join("")}</div>`:""}
     ${ms.length?`<div class="sec-t"><h3>${t.missions}</h3><small>${ms.length}</small></div>`+ms.map(itemRow).join(""):""}
     ${cs.length?`<div class="sec-t"><h3>${t.clubs}</h3><small>${cs.length}</small></div>`+cs.map(itemRow).join(""):""}
     ${!ms.length&&!cs.length?`<p class="muted">${t.noItems}</p>`:""}
     <div class="school"><b>🏫 ${t.schT}</b><p>📍 ${t.schA}<br>🕗 ${t.schH}<br>🚌 ${t.schB}</p><div class="row2"><a href="tel:+998712974982">📞 ${t.call}</a><a target="_blank" rel="noopener" href="https://2gis.uz/tashkent/firm/70000001036679067">🗺️ ${t.map}</a></div></div>`;
   } else if(S.tab===1){
     const mine=items().filter(it=>it.my);
-    v.innerHTML=top+`<div class="sec-t"><h3>${t.myM}</h3></div>`+(mine.length?mine.map(itemRow).join(""):`<p class="muted">${t.empty}</p>`);
+    v.innerHTML=top+`<div class="sec-t"><h3>${t.myM}</h3></div>`+(mine.length?mine.map(itemRow).join(""):`<p class="muted">${t.empty}</p><button class="big lime" data-goto="0">${t.toFeed}</button>`);
   } else {
     const li=lvlOf(pts),lo=LV[li],hi=LV[li+1],pr=hi?Math.round((pts-lo)/(hi-lo)*100):100,done=items().filter(it=>it.my==="done");
     const photo=TGU.photo_url&&/^https:\/\//.test(TGU.photo_url)?`<img src="${esc(TGU.photo_url)}" alt="" style="width:100%;height:100%;border-radius:30px;object-fit:cover">`:"🦊";
     v.innerHTML=`<div class="pf"><div class="av">${photo}</div><h2>${esc(u.name)}</h2><small style="color:var(--muted);font-weight:700">${fmt(t.gradeN,{g:u.grade})} · ${[...S.ints].map(i=>INT_E[i]).join(" ")}</small></div>
-    <div class="lvl"><div class="row">${t.lvl} ${li+1} · ${t.lvlN[li]} <span>${hi?pts+" / "+hi:pts}</span></div><div class="bar"><i style="width:${pr}%"></i></div><small style="opacity:.6;font-weight:700;font-size:11px">${hi?(hi-pts)+" GOOD "+t.next:t.maxLvl}</small></div>
-    <div class="badges">${["🔥","🎨","👯","👑"].map((e,i)=>`<div class="${done.length<[1,3,5,10][i]?"off":""}">${e}<small>${t.badges[i]}</small></div>`).join("")}</div>
+    <div class="lvl"><div class="row">${t.lvl} ${li+1} · ${t.lvlN[li]} <span>${hi?pts+" / "+hi:pts}</span></div><div class="bar"><i style="width:${pr}%"></i></div><small style="opacity:.6;font-weight:700;font-size:11px">${hi?(hi-pts)+" GOOD "+t.toNext:t.maxLvl}</small></div>
+    <details class="earn"><summary>⚡ ${t.earnT}</summary><ul>${t.earn.map(x=>`<li>${x}</li>`).join("")}</ul></details>
+    <div class="badges">${["🔥","🎨","👯","👑"].map((e,i)=>`<div class="${done.length<[1,3,5,10][i]?"off":""}">${e}<small>${t.badges[i]}</small></div>`).join("")}</div><p class="hint">${t.badgeHint}</p>
     <div class="goal"><b>${fmt(t.classN,{g:u.grade})}: ⚡ ${S.data.classPoints} GOOD</b><p>${t.classP}</p></div>
     <div class="sec-t"><h3>${t.histT}</h3></div>${done.length?done.map(itemRow).join(""):`<p class="muted">${t.noHist}</p>`}
-    <div class="sec-t"><h3>${t.histG}</h3></div><div class="tcard">${!S.hist?`<div class="spin"></div>`:S.hist.length?S.hist.map(e=>`<div class="glog"><div>${esc(t.gT[e.type]||e.type)}${e.reason?" · "+esc(e.reason):""}<small>${esc(e.title||"")} · ${df({day:"numeric",month:"short"},new Date(e.t))}</small></div><b class="${e.a<0?"neg":""}">${e.a>0?"+":""}${e.a}</b></div>`).join(""):`<p class="muted">${t.noG}</p>`}</div>`;
+    <div class="sec-t"><h3>${t.histG}</h3></div><div class="tcard">${!S.hist?`<div class="spin"></div>`:S.hist.length?S.hist.map(e=>`<div class="glog"><div>${esc(t.gT[e.type]||e.type)}${e.reason?" · "+esc(e.reason):""}<small>${esc(e.title||"")} · ${df({day:"numeric",month:"short"},new Date(e.t))}</small></div><b class="${e.a<0?"neg":""}">${e.a>0?"+":""}${e.a}</b></div>`).join(""):`<p class="muted">${t.noG}</p>`}</div>`+langRow(t);
     if(!S.hist&&!S.histLoading){S.histLoading=true;api("attend",{action:"history"}).then(r=>{S.hist=r.log||[];S.histLoading=false;if(S.tab===2)render()}).catch(()=>{S.histLoading=false})}
   }
 }
 $("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;S.tab=+b.dataset.t;tick();render();$("view").scrollTop=0};
 $("view").onclick=e=>{if(!S.me||S.me.role!=="student"||S.adminOpen)return;
+  if(e.target.closest("#hwB")){seenHow=true;try{localStorage.setItem("hw1","1")}catch(x){}tick();render();return}
+  const g=e.target.closest("[data-goto]");if(g){S.tab=+g.dataset.goto;render();$("view").scrollTop=0;return}
   if(e.target.closest("#scanB")){scan();return}
   const f=e.target.closest("[data-f]");if(f){S.filter=+f.dataset.f;render();return}
   const it=e.target.closest("[data-id]");if(it)openSheet(it.dataset.id);
@@ -484,11 +522,12 @@ async function openSheet(id,fetched){const t=L();let it=fetched||findItem(id);
   const student=S.me.role==="student";
   const btn=!student?"":it.my==="done"?`<button class="big" disabled>✓ +${it.gp} GOOD</button>`:it.my?`<button class="big" disabled>${it.type==="m"?t.waitT:t.joined}</button>`:
     it.status!=="open"||isPast(it)?`<button class="big" disabled>${t.tClosed}</button>`:full(it)?`<button class="big" disabled>${t.full}</button>`:`<button class="big lime" id="joinB">${t.join}</button>`;
-  $("sheet").innerHTML=`<div class="grab"></div><div class="ic ${COLORS[it.cat]}">${it.emoji}</div><h2>${esc(it.title)}</h2><p>${esc(it.desc)}</p>
+  $("sheet").innerHTML=`<div class="grab"></div><button class="x" id="sheetX" aria-label="${t.close}">✕</button><div class="ic ${COLORS[it.cat]}">${it.emoji}</div><h2>${esc(it.title)}</h2><p>${esc(it.desc)}</p>
   <div class="facts"><div>${t.when}<b>${esc(whenOf(it))}</b></div><div>${t.where}<b>${esc(it.where)}</b></div><div>${t.spots}<b>${it.count} / ${it.spots}</b></div><div>${it.type==="m"?t.reward:t.age}<b>${it.type==="m"?"⚡ +"+it.gp+" GOOD":esc(it.age)}</b></div>
   <div style="grid-column:1/-1">${t.by}<b>${esc(it.author)}</b></div></div>${btn}
   <button class="big" id="shareB" style="margin-top:8px;background:var(--soft);color:var(--ink)">${t.invite}</button>`;
-  $("scrim").classList.add("on");$("sheet").classList.add("on");syncBack();
+  $("sheet").scrollTop=0;$("scrim").classList.add("on");$("sheet").classList.add("on");syncBack();
+  $("sheetX").onclick=closeSheet;
   $("shareB").onclick=()=>share(it);
   const jb=$("joinB");if(jb)jb.onclick=async()=>{jb.disabled=true;const r=await load("join",{id});
     if(r.ok){haptic("success");toast(t.joinedT)}else{haptic("error");toast(r.error==="full"?t.full:t.errP)}openSheet(id)};
@@ -524,8 +563,8 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
       <label class="flbl">${t.tSpots}</label><div class="step"><button data-n="-1">−</button><b>${m.spots}</b><button data-n="1">+</button></div>
       ${m.type==="m"?`<label class="flbl">${t.tReward}</label><div class="seg">${GPS.map(g=>`<button data-gp="${g}" class="${m.gp===g?"on":""}">+${g}</button>`).join("")}</div>`:""}
       <div class="err" id="err"></div><button class="big lime" id="pub">${m.id?t.save:t.tPublish}</button></div><p class="rule">🛡️ ${t.tRule}</p>`;
-  } else if(!S.data){h+=`<div class="spin" style="margin-top:40px"></div>`}
-  else if(!mine.length){h+=`<p class="muted">${t.tNone}</p>`}
+  } else if(!S.data){h+=S.loadErr?loadErrHTML(t):`<div class="spin" style="margin-top:40px"></div>`}
+  else if(!mine.length){h+=`<div class="hw"><b>${t.thwT}</b><ol>${t.thw.map(x=>`<li>${x}</li>`).join("")}</ol><button class="big lime" data-tv="new">${t.tFirst}</button></div>`}
   else{
     h+=mine.map(it=>`<div class="tcard"><div class="hd"><div class="ic ${COLORS[it.cat]}">${it.emoji}</div><div><b>${esc(it.title)}</b><div class="meta">${isPast(it)?"⏱ "+t.past+" · ":""}${esc(whenOf(it))} · ${esc(it.where)} · ${it.count}/${it.spots}${it.type==="m"?" · +"+it.gp+" GOOD":""}</div></div></div>`+
       `<div class="acts2">${it.type==="c"?`<button data-ss="${esc(it.id)}" style="background:var(--lime)">${S.sess&&S.sess.open&&S.sess.mid===it.id?t.showQR:t.startS}</button>`:""}<button data-ed="${esc(it.id)}">${t.edit}</button><button data-sh="${esc(it.id)}">${t.share}</button></div>`+
@@ -533,7 +572,8 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
         it.type!=="m"?"":k.state==="done"?`<span class="tag done">${t.tConfirmed}</span>`:`<button class="okb" data-ok="${esc(it.id)}" data-st="${esc(k.id)}">${t.tConfirm}</button>`}</div>`).join(""):`<p class="meta" style="margin-top:8px">${t.tNoKids}</p>`)+
       `<div style="display:flex;gap:16px">${it.status==="open"?`<button class="lnk" data-close="${esc(it.id)}">${t.tClose}</button>`:`<p class="meta" style="margin-top:10px">🔒 ${t.tClosed}</p>`}<button class="lnk" style="color:var(--pink)" data-del="${esc(it.id)}">${t.del}</button></div></div>`).join("");
   }
-  v.innerHTML=h;
+  if(S.tview!=="new")h+=langRow(t);
+  v.innerHTML=h;bindReload();
   const ta=$("toA");if(ta)ta.onclick=openAdmin;
   const lb=$("liveB");if(lb)lb.onclick=()=>openSess();
   v.querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>{b.disabled=true;openSess(b.dataset.ss)});
@@ -577,6 +617,7 @@ function pollSess(){clearTimeout(sessTimer);if(!S.sessOpen||!S.sess||!S.sess.ope
 async function openSess(mid){S.sessOpen=true;if(mid)S.sess=null;render();syncBack();
   const r=mid?await sessCall("start",{mid}):await sessCall("qr",{sid:S.sess.id});
   if(!r.session){S.sessOpen=false;toast(L().errP)}render();syncBack();pollSess();$("view").scrollTop=0}
+function needQR(){if(window.qrcode||S.qrL)return;S.qrL=1;const x=document.createElement("script");x.src="/qrcode.js";x.onload=()=>{if(S.sessOpen)render()};document.head.appendChild(x)}
 function closeSess(){S.sessOpen=false;clearTimeout(sessTimer);render();syncBack()}
 function qrSVG(text){try{const q=qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){return ""}}
 function renderSess(t,v){const s=S.sess;S.reason=S.reason||0;
@@ -611,6 +652,11 @@ async function checkin(code){const t=L();const r=await api("attend",{action:"che
 
 function closeSheet(){$("scrim").classList.remove("on");$("sheet").classList.remove("on");syncBack()}
 $("scrim").onclick=closeSheet;
+// Swipe the sheet down to close it (when it is scrolled to the top).
+(()=>{const sh=$("sheet");let y0=null,dy=0;
+  sh.addEventListener("touchstart",e=>{y0=sh.scrollTop<=0?e.touches[0].clientY:null;dy=0},{passive:true});
+  sh.addEventListener("touchmove",e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy>0){sh.style.transition="none";sh.style.transform=`translateY(${dy}px)`}},{passive:true});
+  sh.addEventListener("touchend",()=>{if(y0===null)return;sh.style.transition="";sh.style.transform="";if(dy>90)closeSheet();y0=null})})();
 function toast(h){const x=$("toast");x.innerHTML=h;x.classList.add("on");setTimeout(()=>x.classList.remove("on"),2200)}
 setLang(S.lang);
 boot();

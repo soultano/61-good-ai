@@ -173,6 +173,15 @@ textarea.fld{min-height:84px;resize:vertical}
 .sess .acts button{font-weight:800;font-size:12px;padding:8px 8px;border-radius:11px;background:var(--lime)}.sess .acts button.no{background:var(--soft)}.sess .acts button:disabled{opacity:.35}
 .glog{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--soft);font-size:13px}.glog small{display:block;color:var(--muted);font-weight:700;font-size:11px}.glog b{white-space:nowrap}.glog b.neg{color:var(--pink)}
 .acts2{display:flex;gap:8px;margin-top:10px}.acts2 button{flex:1;padding:9px;border-radius:12px;background:var(--paper);font-weight:800;font-size:13px}
+.arch{background:linear-gradient(135deg,var(--ink),#3A2F7A);color:#fff;border-radius:26px;padding:18px;margin-bottom:16px;position:relative}
+.arch .ae{position:absolute;right:16px;top:14px;font-size:46px}.arch small{font-weight:800;font-size:11px;letter-spacing:.06em;color:var(--lime);text-transform:uppercase}
+.arch h2{font-size:26px;margin:4px 0 2px}.arch .sec{font-size:13px;font-weight:700;opacity:.8;margin:0 0 8px}.arch b{display:block;font-size:15px;margin:6px 0}.arch p{font-size:13px;line-height:1.5;opacity:.85;margin:0;font-weight:600}
+.hbs{padding-top:10px;padding-bottom:10px}.hb{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 28px;gap:8px;align-items:center;font-size:13px;font-weight:700;padding:5px 0}
+.hb .t{height:9px;background:var(--paper);border-radius:6px;overflow:hidden}.hb .t i{display:block;height:100%;border-radius:6px}.hb b{text-align:right;color:var(--muted);font-size:12px}
+.ul{margin:0;padding-left:18px;font-size:13px;font-weight:600;line-height:1.55}.ul li{margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--paper);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800}.chips.w span{background:rgba(255,255,255,.2);color:#fff}.mp .chips{margin:-4px 0 12px}
+.flag{border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;margin-bottom:8px;background:#FFF1C9}.flag.warn{background:#FFE0EC}
+.kid.pk{width:100%;text-align:left}.kid.pk .go{margin-left:auto;color:var(--muted);font-size:20px;font-weight:800}.flg{margin-left:auto;font-size:11px;font-weight:800;background:#FFF1C9;border-radius:9px;padding:4px 7px}.flg.w{background:#FFE0EC}.flg+.go{margin-left:6px}
 </style>
 </head>
 <body>
@@ -282,6 +291,7 @@ const S={lang:"ru",scr:"loading",me:null,admin:false,pending:[],adminOpen:false,
   form:{name:[TGU.first_name,TGU.last_name].filter(Boolean).join(" "),grade:"",letter:"",subject:""},err:"",
   tab:0,filter:-1,ints:new Set(),tview:"list",nm:{type:"m",title:"",desc:"",cat:2,age:"10+",spots:5,gp:20,date:"",time:"15:00",where:""},cal:null,
   // mission opened from an invite link: ?m=<id> on the page URL or startapp=m_<id>
+  openProf:(new URLSearchParams(location.search).get("p")||"").replace(/\D/g,"")||null,
   openId:(new URLSearchParams(location.search).get("m")||((tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||"").replace(/^m_/,"")).replace(/[^0-9a-f]/g,"")||null};
 try{const q=new URLSearchParams(location.search).get("lang")||localStorage.getItem("lang")||(TGU.language_code||"").slice(0,2);if(T[q])S.lang=q}catch(e){}
 const $=id=>document.getElementById(id);
@@ -312,7 +322,8 @@ function applyMe(r){
   if(!u)S.scr="role";
   else if(u.role==="teacher"&&u.status==="pending")S.scr="pending";
   else if(u.role==="teacher"&&u.status==="rejected")S.scr="rejected";
-  else{S.scr=null;if(u.role==="student")S.ints=new Set(u.interests);load();if(u.role==="teacher")loadSess()}
+  else{S.scr=null;if(u.role==="student")S.ints=new Set(u.interests);if(u.role!=="parent")load();if(u.role==="teacher")loadSess();
+    if(S.openProf){const id=S.openProf;S.openProf=null;openProf(id)}}
   paint();
 }
 // Missions, sign-ups and points for the current user; every action returns the fresh state.
@@ -329,12 +340,13 @@ const BACK={sreg:"role",treg:"role",ints:"sreg"};
 function goBack(){
   if($("sheet").classList.contains("on"))return closeSheet();
   if(S.adminOpen){S.adminOpen=false;return paint()}
+  if(S.profOpen)return closeProf();
   if(S.sessOpen)return closeSess();
   if(!S.scr&&S.tview==="new"){S.tview="list";if(S.nm.id)S.nm={...S.nm,id:undefined,title:"",desc:"",date:"",where:""};return paint()}
   if(S.scr==="sreg"&&S.me&&S.me.status==="rejected"){S.scr="rejected";return paint()}
   if(BACK[S.scr]){S.scr=BACK[S.scr];S.err="";paint()}
 }
-function syncBack(){if(!tg)return;const on=$("sheet").classList.contains("on")||S.adminOpen||S.sessOpen||!!BACK[S.scr]||(!S.scr&&S.tview==="new");on?tg.BackButton.show():tg.BackButton.hide()}
+function syncBack(){if(!tg)return;const on=$("sheet").classList.contains("on")||S.adminOpen||S.profOpen||S.sessOpen||!!BACK[S.scr]||(!S.scr&&S.tview==="new");on?tg.BackButton.show():tg.BackButton.hide()}
 
 function setLang(l){S.lang=l;try{localStorage.setItem("lang",l)}catch(e){}document.documentElement.lang=l;
   document.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",b.dataset.l===l));
@@ -429,9 +441,11 @@ function itemRow(it){const t=L();
 function render(){const t=L(),v=$("view"),u=S.me;
   const showApp=S.adminOpen||(!S.scr&&u);
   v.style.display=showApp?"":"none";
-  $("tabs").style.display=showApp&&!S.adminOpen&&u.role==="student"?"":"none";
+  $("tabs").style.display=showApp&&!S.adminOpen&&!S.profOpen&&u.role==="student"?"":"none";
   if(!showApp)return;
   if(S.adminOpen)return renderAdmin(t,v);
+  if(S.profOpen)return renderProf(t,v);
+  if(u.role==="parent")return renderParent(t,v);
   if(u.role==="teacher")return S.sessOpen?renderSess(t,v):renderTeacher(t,v);
   if(!S.data){v.innerHTML=`<div class="center" style="padding-top:120px"><div class="spin"></div></div>`;return}
   $("tabs").innerHTML=["🏠","🎯","😎"].map((e,i)=>`<button class="${S.tab===i?"on":""}" data-t="${i}"><span class="e">${e}</span>${t.tabs[i]}</button>`).join("");
@@ -456,10 +470,11 @@ function render(){const t=L(),v=$("view"),u=S.me;
     const photo=TGU.photo_url&&/^https:\/\//.test(TGU.photo_url)?`<img src="${esc(TGU.photo_url)}" alt="" style="width:100%;height:100%;border-radius:30px;object-fit:cover">`:"🦊";
     v.innerHTML=`<div class="pf"><div class="av">${photo}</div><h2>${esc(u.name)}</h2><small style="color:var(--muted);font-weight:700">${fmt(t.gradeN,{g:u.grade})} · ${[...S.ints].map(i=>INT_E[i]).join(" ")}</small></div>
     <div class="lvl"><div class="row">${t.lvl} ${li+1} · ${t.lvlN[li]} <span>${hi?pts+" / "+hi:pts}</span></div><div class="bar"><i style="width:${pr}%"></i></div><small style="opacity:.6;font-weight:700;font-size:11px">${hi?(hi-pts)+" GOOD "+t.next:t.maxLvl}</small></div>
-    <div class="badges">${["🔥","🎨","👯","👑"].map((e,i)=>`<div class="${done.length<[1,3,5,10][i]?"off":""}">${e}<small>${t.badges[i]}</small></div>`).join("")}</div>
+    ${myProfCard()}<div class="badges">${["🔥","🎨","👯","👑"].map((e,i)=>`<div class="${done.length<[1,3,5,10][i]?"off":""}">${e}<small>${t.badges[i]}</small></div>`).join("")}</div>
     <div class="goal"><b>${fmt(t.classN,{g:u.grade})}: ⚡ ${S.data.classPoints} GOOD</b><p>${t.classP}</p></div>
     <div class="sec-t"><h3>${t.histT}</h3></div>${done.length?done.map(itemRow).join(""):`<p class="muted">${t.noHist}</p>`}
     <div class="sec-t"><h3>${t.histG}</h3></div><div class="tcard">${!S.hist?`<div class="spin"></div>`:S.hist.length?S.hist.map(e=>`<div class="glog"><div>${esc(t.gT[e.type]||e.type)}${e.reason?" · "+esc(e.reason):""}<small>${esc(e.title||"")} · ${df({day:"numeric",month:"short"},new Date(e.t))}</small></div><b class="${e.a<0?"neg":""}">${e.a>0?"+":""}${e.a}</b></div>`).join(""):`<p class="muted">${t.noG}</p>`}</div>`;
+    const mpb=$("myPB");if(mpb)mpb.onclick=()=>openProf("me");
     if(!S.hist&&!S.histLoading){S.histLoading=true;api("attend",{action:"history"}).then(r=>{S.hist=r.log||[];S.histLoading=false;if(S.tab===2)render()}).catch(()=>{S.histLoading=false})}
   }
 }
@@ -471,7 +486,7 @@ $("view").onclick=e=>{if(!S.me||S.me.role!=="student"||S.adminOpen)return;
 };
 
 // Invite link to a mission: Telegram's share dialog inside the app, clipboard elsewhere.
-function share(it){const t=L(),text=plain(t.shareText,{t:it.title});
+function share(it,custom){const t=L(),text=custom||plain(t.shareText,{t:it.title});
   if(tg&&tg.openTelegramLink){try{return tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(it.link)+"&text="+encodeURIComponent(text))}catch(e){}}
   copyLink(it);
 }
@@ -510,8 +525,11 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
   if(!S.cal){const d=m.date?new Date(m.date+"T00:00"):new Date();S.cal={y:d.getFullYear(),m:d.getMonth()}}
   let h=`<div class="top"><div><small>${t.tSub}</small><h2>${fmt(t.tHiN,{n:S.me.name.split(" ")[0]})}</h2></div>${S.admin?`<button class="gp" id="toA">${t.admBtn}</button>`:""}</div>
   ${S.sess&&S.sess.open?`<div class="ai"><small>🔴 ${t.liveT}</small><p>${esc(S.sess.title)} · ${fmt(t.hereN,{n:S.sess.here.length})}</p><button id="liveB">${t.open} →</button></div>`:""}
-  <div class="seg" style="margin-bottom:14px"><button data-tv="list" class="${S.tview==="list"?"on":""}">${t.tMine}</button><button data-tv="new" class="${S.tview==="new"?"on":""}">${m.id?t.editT:t.tNew}</button></div>`;
-  if(S.tview==="new"){
+  <div class="seg" style="margin-bottom:14px"><button data-tv="list" class="${S.tview==="list"?"on":""}">${t.tMine}</button><button data-tv="new" class="${S.tview==="new"?"on":""}">${m.id?t.editT:t.tNew}</button>${canKids()?`<button data-tv="kids" class="${S.tview==="kids"?"on":""}">${PL().kids}</button>`:""}</div>`;
+  if(S.tview==="kids"){
+    if(!S.kidList&&!S.kidLoading){S.kidLoading=true;loadKids().finally(()=>{S.kidLoading=false})}
+    h+=kidsHTML();
+  } else if(S.tview==="new"){
     h+=`<div class="tcard">
       ${m.id?"":`<div class="seg">${t.tType.map((n,i)=>`<button data-ty="${"mc"[i]}" class="${m.type==="mc"[i]?"on":""}">${n}</button>`).join("")}</div>`}
       <label class="flbl">${t.tTitle}</label><input class="fld" id="nTitle" maxlength="80" placeholder="${t.tTitlePh}" value="${esc(m.title)}">
@@ -533,14 +551,14 @@ function renderTeacher(t,v){const m=S.nm,mine=(S.data&&S.data.mine)||[];
         it.type!=="m"?"":k.state==="done"?`<span class="tag done">${t.tConfirmed}</span>`:`<button class="okb" data-ok="${esc(it.id)}" data-st="${esc(k.id)}">${t.tConfirm}</button>`}</div>`).join(""):`<p class="meta" style="margin-top:8px">${t.tNoKids}</p>`)+
       `<div style="display:flex;gap:16px">${it.status==="open"?`<button class="lnk" data-close="${esc(it.id)}">${t.tClose}</button>`:`<p class="meta" style="margin-top:10px">🔒 ${t.tClosed}</p>`}<button class="lnk" style="color:var(--pink)" data-del="${esc(it.id)}">${t.del}</button></div></div>`).join("");
   }
-  v.innerHTML=h;
+  v.innerHTML=h;bindKids(v);
   const ta=$("toA");if(ta)ta.onclick=openAdmin;
   const lb=$("liveB");if(lb)lb.onclick=()=>openSess();
   v.querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>{b.disabled=true;openSess(b.dataset.ss)});
   const keep=()=>{const g=id=>$(id)?$(id).value:"";if($("nTitle")){m.title=g("nTitle");m.desc=g("nDesc");m.time=g("nTime");m.where=g("nWhere")}};
   const re=()=>{keep();render();syncBack()};
   const blank=()=>({type:m.type,title:"",desc:"",cat:m.cat,age:m.age,spots:5,gp:m.gp||20,date:"",time:"15:00",where:""});
-  v.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{if(b.dataset.tv==="list"&&S.nm.id)S.nm=blank();S.tview=b.dataset.tv;re()});
+  v.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{if(b.dataset.tv!=="new"&&S.nm.id)S.nm=blank();if(b.dataset.tv==="kids")S.kidList=null;S.tview=b.dataset.tv;re()});
   v.querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{m.type=b.dataset.ty;re()});
   v.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{m.cat=+b.dataset.cat;re()});
   v.querySelectorAll("[data-age]").forEach(b=>b.onclick=()=>{m.age=b.dataset.age;re()});
@@ -587,7 +605,7 @@ function renderSess(t,v){const s=S.sess;S.reason=S.reason||0;
   <div class="sec-t"><h3>${fmt(t.hereN,{n:s.here.length})}</h3></div>
   ${s.canEdit&&s.here.length?`<p class="meta">${fmt(t.poolL,{p:s.poolLeft,m:s.pool,w:s.weekLeft})}</p><label class="flbl">${t.forWhat}</label><div class="cats" style="margin-bottom:10px">${t.reasons.map((n,i)=>`<button data-rs="${i}" class="${S.reason===i?"on":""}">${n}</button>`).join("")}</div>`:""}
   <div class="tcard">${s.here.length?s.here.map(k=>`<div class="kid"><span class="ka">${k.via==="hand"?"✍️":"📱"}</span><div><b>${esc(k.name)}</b><small>${esc(k.grade||"")} · +${k.pts}${k.bonus?" · 🌟+"+k.bonus:""}${k.streak>1?" · 🔥"+k.streak:""}${k.via==="hand"?" · "+t.viaHand:""}</small></div>
-    ${s.canEdit?`<div class="acts">${s.amounts.map(a=>`<button data-bn="${esc(k.id)}" data-am="${a}" ${a>s.poolLeft||a>s.weekLeft||k.bonus+a>s.maxPer?"disabled":""}>+${a}</button>`).join("")}<button class="no" data-rv="${esc(k.id)}" data-nm="${esc(k.name)}">✕</button></div>`:""}</div>`).join(""):`<p class="muted" style="margin:0">—</p>`}</div>
+    ${s.canEdit?`<div class="acts"><button data-obs="${esc(k.id)}" style="background:var(--paper)">${(s.obs&&s.obs[k.id]||[]).length?"👁✓":"👁"}</button>${s.amounts.map(a=>`<button data-bn="${esc(k.id)}" data-am="${a}" ${a>s.poolLeft||a>s.weekLeft||k.bonus+a>s.maxPer?"disabled":""}>+${a}</button>`).join("")}<button class="no" data-rv="${esc(k.id)}" data-nm="${esc(k.name)}">✕</button></div>`:""}</div>`).join(""):`<p class="muted" style="margin:0">—</p>`}</div>
   ${s.absent.length&&s.canEdit?`<div class="sec-t"><h3>${t.notHere}</h3></div><div class="tcard">${s.absent.map(k=>`<div class="kid"><span class="ka">🎒</span><div><b>${esc(k.name)}</b><small>${esc(k.grade||"")}</small></div><div class="acts"><button data-mk="${esc(k.id)}">${t.markB}</button></div></div>`).join("")}</div>`:""}
   ${s.open?`<button class="big" id="endS" style="margin-top:6px">${t.endS}</button>`:""}</div>`;
   $("sessX").onclick=closeSess;
@@ -596,6 +614,7 @@ function renderSess(t,v){const s=S.sess;S.reason=S.reason||0;
     if(r.ok){haptic("success");if(ok)toast(ok)}else{haptic("error");toast(t.bErr[r.error]||t.errP)}render()};
   v.querySelectorAll("[data-bn]").forEach(b=>b.onclick=()=>act(b,"bonus",{student:b.dataset.bn,amount:+b.dataset.am,reason:S.reason},t.bonusOk));
   v.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>act(b,"mark",{student:b.dataset.mk}));
+  v.querySelectorAll("[data-obs]").forEach(b=>b.onclick=()=>openObs(s.id,s.here.find(k=>k.id===b.dataset.obs)));
   v.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{const q=plain(t.revQ,{n:b.dataset.nm});
     const go=ok=>{if(ok)act(b,"revoke",{student:b.dataset.rv})};tg&&tg.showConfirm?tg.showConfirm(q,go):go(window.confirm(q))});
   const eb=$("endS");if(eb)eb.onclick=()=>{const go=ok=>{if(ok){clearTimeout(sessTimer);act(eb,"end",{},t.ended)}};tg&&tg.showConfirm?tg.showConfirm(t.endQ,go):go(window.confirm(t.endQ))};
@@ -606,9 +625,114 @@ function scan(){const t=L();
   tg.showScanQrPopup({text:t.scanTxt},txt=>{if(!/q_[0-9a-f]{8}_/.test(txt||""))return false;checkin(txt);return true});
 }
 async function checkin(code){const t=L();const r=await api("attend",{action:"checkin",code}).catch(()=>({}));
-  if(r.ok){haptic("success");S.hist=null;toast(r.capped?t.ciCapped:fmt(t.ciOk,{t:r.title,p:r.pts+(r.streakBonus||0)}));load()}
+  if(r.ok){haptic("success");S.hist=null;S.myProf=null;toast(r.capped?t.ciCapped:fmt(t.ciOk,{t:r.title,p:r.pts+(r.streakBonus||0)}));load()}
   else{haptic("error");toast({already:t.ciAlready,expired:t.ciExpired,closed:t.ciClosed,bad_code:t.ciBad}[r.error]||t.errP)}}
 
+// --- development profile: archetype, strengths, growth zones, advice (content comes from the server in Russian) ---
+const PF={
+  ru:{my:"🧭 Мой профиль развития",kids:"🧭 Ученики",kidsT:"Профили учеников",myKids:"Мои дети",more:"Подробнее →",none:"Пока никого нет",
+    noneP:"Профили появятся, когда администратор назначит вас классным руководителем (/homeroom) или психологом (/psych).",
+    parentHi:"Здравствуйте, {n} 👋",parentSub:"Профиль развития ребёнка",noKids:"Попросите ребёнка открыть 61 GOOD AI → Профиль → «Подключить родителя» и отправить вам ссылку.",
+    conf:{low:"Данных мало",mid:"Профиль складывается",high:"Данных достаточно"},ev:"{n} событий",traitsOf:"с чертами «{n}»",
+    disc:"Это не тест и не диагноз. Профиль строится по тому, какие кружки и миссии ребёнок выбирает и как участвует, и меняется вместе с ним.",
+    focus:"Куда направлено внимание",fk:{people:"👥 Люди",things:"🛠 Действие и предметы",ideas:"💡 Идеи и образы",data:"📊 Данные и системы"},
+    dom:"Направления",declared:"★ выбрал сам",strong:"💪 Сильные стороны",grow:"🌱 Зоны роста",growStudent:"🌱 Что попробовать",insights:"🔎 Наблюдения",traits:"Черты характера",
+    recP:"💡 Советы родителям",recT:"🎓 Советы учителю",recS:"🧠 Для психолога",career:"🚀 Профориентация",flags:"⚠️ Сигналы",obs:"👁 Заметки учителей",
+    stats:"Занятий: {v} · миссий: {m} · лучшая серия: {s}{p}",punct:" · вовремя: {p}%",
+    lowData:"Пока мало данных: профиль станет точнее после 5–6 занятий или миссий.",
+    invite:"👨‍👩‍👧 Подключить родителя",inviteP:"Родитель будет получать раз в неделю твои сильные стороны и советы. Заметки «для психолога» ему не видны.",
+    invText:"Подключитесь к моему профилю в 61 GOOD AI",parentsN:"Подключено родителей: {n}",unlink:"Отключить родителей",unlinkQ:"Отключить всех родителей? Старая ссылка перестанет работать.",unlinked:"Родители отключены",
+    obsB:"👁",obsT:"Что вы заметили?",obsP:"Отметки складываются в профиль развития ученика. Сигналы 🌙😔🌀 видят только классный руководитель и психолог.",obsSave:"Сохранить",obsOk:"Заметка сохранена ✓",cls:"Класс {g}",hr:"Вы классный руководитель {g}",ps:"Доступ психолога: вся школа"},
+  uz:{my:"🧭 Rivojlanish profilim",kids:"🧭 O‘quvchilar",kidsT:"O‘quvchilar profillari",myKids:"Farzandlarim",more:"Batafsil →",none:"Hozircha hech kim yo‘q",
+    noneP:"Administrator sizni sinf rahbari (/homeroom) yoki psixolog (/psych) etib tayinlaganda profillar paydo bo‘ladi.",
+    parentHi:"Assalomu alaykum, {n} 👋",parentSub:"Farzand rivojlanish profili",noKids:"Farzandingizdan 61 GOOD AI → Profil → «Ota-onani ulash» orqali havolani yuborishni so‘rang.",
+    conf:{low:"Ma’lumot kam",mid:"Profil shakllanmoqda",high:"Ma’lumot yetarli"},ev:"{n} ta voqea",traitsOf:"«{n}» xususiyatlari bilan",
+    disc:"Bu test yoki tashxis emas. Profil farzand tanlagan to‘garak va missiyalar asosida tuziladi va u bilan birga o‘zgaradi.",
+    focus:"E’tibor qayerga qaratilgan",fk:{people:"👥 Odamlar",things:"🛠 Harakat va buyumlar",ideas:"💡 G‘oyalar",data:"📊 Ma’lumot va tizimlar"},
+    dom:"Yo‘nalishlar",declared:"★ o‘zi tanlagan",strong:"💪 Kuchli tomonlar",grow:"🌱 O‘sish zonalari",growStudent:"🌱 Nimani sinab ko‘rish",insights:"🔎 Kuzatuvlar",traits:"Xarakter xususiyatlari",
+    recP:"💡 Ota-onaga maslahatlar",recT:"🎓 O‘qituvchiga maslahatlar",recS:"🧠 Psixolog uchun",career:"🚀 Kasbga yo‘naltirish",flags:"⚠️ Signallar",obs:"👁 O‘qituvchilar qaydlari",
+    stats:"Mashg‘ulotlar: {v} · missiyalar: {m} · eng yaxshi seriya: {s}{p}",punct:" · o‘z vaqtida: {p}%",
+    lowData:"Hozircha ma’lumot kam: 5–6 mashg‘ulot yoki missiyadan keyin profil aniqroq bo‘ladi.",
+    invite:"👨‍👩‍👧 Ota-onani ulash",inviteP:"Ota-onang har hafta kuchli tomonlaring va maslahatlarni oladi. «Psixolog uchun» qaydlar ko‘rinmaydi.",
+    invText:"61 GOOD AI dagi profilimga ulaning",parentsN:"Ulangan ota-onalar: {n}",unlink:"Ota-onalarni uzish",unlinkQ:"Barcha ota-onalarni uzasizmi? Eski havola ishlamay qoladi.",unlinked:"Ota-onalar uzildi",
+    obsB:"👁",obsT:"Nimani payqadingiz?",obsP:"Belgilar o‘quvchining rivojlanish profiliga qo‘shiladi. 🌙😔🌀 signallarini faqat sinf rahbari va psixolog ko‘radi.",obsSave:"Saqlash",obsOk:"Qayd saqlandi ✓",cls:"{g} sinf",hr:"Siz {g} sinf rahbarisiz",ps:"Psixolog: butun maktab"},
+  en:{my:"🧭 My growth profile",kids:"🧭 Students",kidsT:"Student profiles",myKids:"My children",more:"Details →",none:"No one yet",
+    noneP:"Profiles appear once an admin makes you a homeroom teacher (/homeroom) or the psychologist (/psych).",
+    parentHi:"Hello, {n} 👋",parentSub:"Your child’s growth profile",noKids:"Ask your child to open 61 GOOD AI → Profile → “Connect a parent” and send you the link.",
+    conf:{low:"Little data",mid:"Profile forming",high:"Enough data"},ev:"{n} events",traitsOf:"with “{n}” traits",
+    disc:"Not a test or a diagnosis. The profile is built from the clubs and missions the child chooses and how they take part, and it changes with them.",
+    focus:"Where attention goes",fk:{people:"👥 People",things:"🛠 Action & things",ideas:"💡 Ideas & images",data:"📊 Data & systems"},
+    dom:"Directions",declared:"★ self-chosen",strong:"💪 Strengths",grow:"🌱 Growth zones",growStudent:"🌱 Things to try",insights:"🔎 Insights",traits:"Character traits",
+    recP:"💡 For parents",recT:"🎓 For teachers",recS:"🧠 For the psychologist",career:"🚀 Career orientation",flags:"⚠️ Signals",obs:"👁 Teacher notes",
+    stats:"Sessions: {v} · missions: {m} · best streak: {s}{p}",punct:" · on time: {p}%",
+    lowData:"Little data so far: the profile gets sharper after 5–6 sessions or missions.",
+    invite:"👨‍👩‍👧 Connect a parent",inviteP:"Your parent will get your strengths and tips once a week. Psychologist notes stay hidden.",
+    invText:"Connect to my 61 GOOD AI profile",parentsN:"Parents connected: {n}",unlink:"Disconnect parents",unlinkQ:"Disconnect all parents? The old link will stop working.",unlinked:"Parents disconnected",
+    obsB:"👁",obsT:"What did you notice?",obsP:"Notes feed the student’s growth profile. 🌙😔🌀 signals are seen only by the homeroom teacher and psychologist.",obsSave:"Save",obsOk:"Note saved ✓",cls:"Class {g}",hr:"You are the homeroom teacher of {g}",ps:"Psychologist access: whole school"}
+};
+const PL=()=>PF[S.lang];
+const hbar=(label,pct,color)=>`<div class="hb"><span>${label}</span><span class="t"><i style="width:${Math.max(2,pct)}%;background:${color||"var(--violet)"}"></i></span><b>${pct}</b></div>`;
+const canKids=()=>S.me&&(S.me.role==="parent"||S.me.kids>0||S.me.homeroom||S.me.psych||S.admin);
+async function loadKids(){const r=await api("profile",{action:"list"}).catch(()=>({}));S.kidList=r.students||[];S.kidMeta=r;render()}
+async function openProf(id){S.profOpen=id||"me";S.prof=null;render();syncBack();$("view").scrollTop=0;
+  const r=await api("profile",{action:"get",...(id&&id!=="me"?{student:id}:{})}).catch(()=>({}));
+  if(!r.profile){S.profOpen=null;toast(L().errP);render();syncBack();return}
+  S.prof=r.profile;render()}
+function closeProf(){S.profOpen=null;render();syncBack()}
+function kidRow(k){const p=PL();
+  return `<button class="kid pk" data-pk="${esc(k.id)}"><span class="ka">${k.arch?k.arch.e:"🎒"}</span><div><b>${esc(k.name)}</b><small>${esc(k.grade||"")} · ${k.arch?esc(k.arch.name)+" · ":""}${p.conf[k.confidence]}</small></div>${k.flags.length?`<span class="flg ${k.flags.includes("warn")?"w":""}">${k.flags.includes("warn")?"🔴":"🟡"} ${k.flags.length}</span>`:""}<span class="go">›</span></button>`}
+function kidsHTML(){const p=PL(),l=S.kidList;
+  if(!l)return `<div class="spin" style="margin-top:40px"></div>`;
+  const m=S.kidMeta||{},mine=l.filter(k=>k.kid),rest=l.filter(k=>!k.kid);
+  let h=(m.homeroom?`<p class="meta">${fmt(p.hr,{g:m.homeroom})}</p>`:"")+(m.psych?`<p class="meta">${p.ps}</p>`:"");
+  if(mine.length)h+=`<div class="sec-t"><h3>${p.myKids}</h3></div><div class="tcard">${mine.map(kidRow).join("")}</div>`;
+  if(rest.length){const by={};rest.forEach(k=>(by[k.grade]=by[k.grade]||[]).push(k));
+    h+=Object.keys(by).sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b)).map(g=>`<div class="sec-t"><h3>${fmt(p.cls,{g})}</h3><small>${by[g].length}</small></div><div class="tcard">${by[g].map(kidRow).join("")}</div>`).join("")}
+  if(!l.length)h+=`<p class="muted">${S.me.role==="parent"?p.noKids:p.none+". "+p.noneP}</p>`;
+  return h}
+function bindKids(v){v.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>openProf(b.dataset.pk))}
+function renderParent(t,v){const p=PL();
+  if(!S.kidList&&!S.kidLoading){S.kidLoading=true;loadKids().finally(()=>{S.kidLoading=false})}
+  v.innerHTML=`<div class="top"><div><small>${p.parentSub}</small><h2>${fmt(p.parentHi,{n:S.me.name.split(" ")[0]})}</h2></div></div>`+kidsHTML()+`<p class="rule">${p.disc}</p>`;
+  bindKids(v)}
+function profHTML(x){const p=PL(),a=x.archetype,st=x.stats,list=arr=>arr.map(s=>`<li>${esc(s)}</li>`).join("");
+  let h=`<div class="top"><div><small>${esc(x.student.grade||"")}</small><h2>${esc(x.student.name)}</h2></div><button class="gp" id="profX">${L().backB}</button></div>`;
+  h+=a?`<div class="arch"><div class="ae">${a.e}</div><small>${p.conf[x.confidence]} · ${fmt(p.ev,{n:x.events})}</small><h2>${esc(a.name)}</h2>${a.secondary?`<p class="sec">${a.secondary.e} ${fmt(p.traitsOf,{n:a.secondary.name})}</p>`:""}<b>${esc(a.tagline)}</b><p>${esc(a.desc)}</p></div>`
+    :`<div class="arch"><div class="ae">🌱</div><small>${p.conf.low}</small><p>${p.lowData}</p></div>`;
+  if(a&&x.confidence==="low")h+=`<div class="note">${p.lowData}</div>`;
+  if(x.flags&&x.flags.length)h+=`<div class="sec-t"><h3>${p.flags}</h3></div>${x.flags.map(f=>`<div class="flag ${f.level}">${esc(f.text)}</div>`).join("")}`;
+  if(x.strengths.length)h+=`<div class="sec-t"><h3>${p.strong}</h3></div><div class="tcard">${x.strengths.map(s=>`<div class="kid"><span class="ka">${s.e}</span><div><b>${esc(s.name)}</b><small>${esc(s.text)}</small></div></div>`).join("")}</div>`;
+  if(x.growth.length)h+=`<div class="sec-t"><h3>${x.view==="student"?p.growStudent:p.grow}</h3></div><div class="tcard">${x.growth.map(s=>`<div class="kid"><span class="ka">${s.e}</span><div><b>${esc(s.name)}</b><small>${esc(s.text)}${x.view!=="student"&&s.tip?"<br>→ "+esc(s.tip):""}</small></div></div>`).join("")}</div>`;
+  h+=`<div class="sec-t"><h3>${p.focus}</h3></div><div class="tcard hbs">${Object.keys(p.fk).map((k,i)=>hbar(p.fk[k],x.focus[k]||0,["var(--pink)","var(--lime)","var(--violet)","var(--sky)"][i])).join("")}</div>`;
+  if(x.domains.length)h+=`<div class="sec-t"><h3>${p.dom}</h3></div><div class="tcard hbs">${x.domains.map(d=>hbar(`${d.e} ${esc(d.name)}${d.declared?" ★":""}`,d.score)).join("")}<p class="meta" style="margin-top:6px">${p.declared}</p></div>`;
+  if(x.insights.length)h+=`<div class="sec-t"><h3>${p.insights}</h3></div><div class="tcard"><ul class="ul">${list(x.insights)}</ul></div>`;
+  h+=`<div class="sec-t"><h3>${p.traits}</h3></div><div class="tcard hbs">${x.traits.map(s=>hbar(`${s.e} ${esc(s.name)}`,s.score,"var(--ink)")).join("")}<p class="meta" style="margin-top:6px">${fmt(p.stats,{v:st.visits,m:st.missionsDone,s:st.maxStreak,p:st.punctual==null?"":fmt(p.punct,{p:st.punctual})})}</p></div>`;
+  const r=x.recs||{};
+  if(r.parent&&r.parent.length)h+=`<div class="sec-t"><h3>${p.recP}</h3></div><div class="tcard"><ul class="ul">${list(r.parent)}</ul></div>`;
+  if(r.teacher&&r.teacher.length)h+=`<div class="sec-t"><h3>${p.recT}</h3></div><div class="tcard"><ul class="ul">${list(r.teacher)}</ul></div>`;
+  if(r.psych&&r.psych.length)h+=`<div class="sec-t"><h3>${p.recS}</h3></div><div class="tcard"><ul class="ul">${list(r.psych)}</ul></div>`;
+  if(r.career)h+=`<div class="sec-t"><h3>${p.career}</h3></div><div class="tcard"><div class="chips">${r.career.fields.map(f=>`<span>${esc(f)}</span>`).join("")}</div><p class="meta" style="margin-top:10px">${esc(r.career.note)}</p></div>`;
+  if(x.obs&&x.obs.length)h+=`<div class="sec-t"><h3>${p.obs}</h3></div><div class="tcard">${x.obs.map(o=>`<div class="glog"><div>${o.tags.map(g=>g.e+" "+esc(g.n)).join(" · ")}<small>${esc(o.title)}${o.by?" · "+esc(o.by):""} · ${df({day:"numeric",month:"short"},new Date(o.t))}</small></div></div>`).join("")}</div>`;
+  if(x.view==="student")h+=`<div class="sec-t"><h3>${p.invite}</h3></div><div class="tcard"><p class="meta" style="margin:0 0 10px">${p.inviteP}</p>${x.parents?`<p class="meta">${fmt(p.parentsN,{n:x.parents})}</p>`:""}<button class="big lime" id="invB">${p.invite}</button>${x.parents?`<button class="lnk" style="color:var(--pink)" id="unB">${p.unlink}</button>`:""}</div>`;
+  return h+`<p class="rule">${p.disc}</p>`}
+function renderProf(t,v){if(!S.prof){v.innerHTML=`<div class="spin" style="margin-top:120px"></div>`;return}
+  v.innerHTML=profHTML(S.prof);$("profX").onclick=goBack;
+  const ib=$("invB");if(ib)ib.onclick=async()=>{ib.disabled=true;const r=await api("profile",{action:"invite"}).catch(()=>({}));ib.disabled=false;
+    if(r.link)share({link:r.link,title:""},PL().invText)};
+  const ub=$("unB");if(ub)ub.onclick=()=>{const go=async ok=>{if(!ok)return;const r=await api("profile",{action:"unlink"}).catch(()=>({}));if(r.ok){S.prof.parents=0;haptic("success");toast(PL().unlinked);render()}};
+    tg&&tg.showConfirm?tg.showConfirm(PL().unlinkQ,go):go(window.confirm(PL().unlinkQ))}}
+function myProfCard(){const p=PL(),x=S.myProf;
+  if(!x){if(!S.myProfLoading){S.myProfLoading=true;api("profile",{action:"get"}).then(r=>{S.myProf=r.profile||{};S.myProfLoading=false;if(S.tab===2&&!S.profOpen)render()}).catch(()=>{S.myProfLoading=false})}return ""}
+  const a=x.archetype;if(!x.student)return "";
+  return `<div class="ai mp"><small>${p.my.toUpperCase()}</small><p>${a?a.e+" "+esc(a.name)+" · "+esc(a.tagline):p.lowData}</p>${x.strengths&&x.strengths.length?`<div class="chips w">${x.strengths.slice(0,3).map(s=>`<span>${s.e} ${esc(s.name)}</span>`).join("")}</div>`:""}<button id="myPB">${p.more}</button></div>`}
+// Teacher's observation of a student at the session: a few tags, saved to the profile.
+function openObs(sid,kid){const p=PL(),s=S.sess,cur=new Set((s.obs&&s.obs[kid.id])||[]);
+  const draw=()=>{$("sheet").innerHTML=`<div class="grab"></div><h2>${p.obsT}</h2><p><b>${esc(kid.name)}</b> · ${esc(kid.grade||"")}</p><div class="cats">${(s.obsTags||[]).map(o=>`<button data-ob="${o.k}" class="${cur.has(o.k)?"on":""}">${o.e} ${esc(o.n)}</button>`).join("")}</div>
+    <p class="meta" style="margin:12px 0">${p.obsP}</p><button class="big lime" id="obSave">${p.obsSave}</button>`;
+    $("sheet").querySelectorAll("[data-ob]").forEach(b=>b.onclick=()=>{const k=b.dataset.ob;cur.has(k)?cur.delete(k):cur.size<5&&cur.add(k);tick();draw()});
+    $("obSave").onclick=async()=>{$("obSave").disabled=true;const r=await sessCall("observe",{sid,student:kid.id,tags:[...cur]});closeSheet();
+      if(r.ok){haptic("success");toast(p.obsOk)}else{haptic("error");toast(L().bErr[r.error]||L().errP)}render()}};
+  draw();$("scrim").classList.add("on");$("sheet").classList.add("on");syncBack()}
 function closeSheet(){$("scrim").classList.remove("on");$("sheet").classList.remove("on");syncBack()}
 $("scrim").onclick=closeSheet;
 function toast(h){const x=$("toast");x.innerHTML=h;x.classList.add("on");setTimeout(()=>x.classList.remove("on"),2200)}

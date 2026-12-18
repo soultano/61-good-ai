@@ -144,7 +144,8 @@ async function tg(method, body) {
 }
 
 // Public view of a user record sent to the client.
-const pub = u => u && ({ role: u.role, status: u.status, name: u.name, grade: u.grade, subject: u.subject, interests: u.interests || [] });
+const pub = u => u && ({ role: u.role, status: u.status, name: u.name, grade: u.grade, subject: u.subject, interests: u.interests || [],
+  kids: (u.kids || []).length, parents: (u.parents || []).length, homeroom: u.homeroom || null, psych: !!u.psych });
 
 function readBody(req) {
   if (req.body && typeof req.body === "object") return req.body;

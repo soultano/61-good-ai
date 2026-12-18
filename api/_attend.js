@@ -234,7 +234,7 @@ async function dashboard(users) {
       const ss = sessions.filter(s => s.teacherId === String(t.id));
       const checks = ss.reduce((n, s) => n + Object.keys(s.att).length, 0);
       const hand = ss.reduce((n, s) => n + Object.values(s.att).filter(r => r.via === "hand").length, 0);
-      return { id: String(t.id), name: t.name, subject: t.subject, status: t.status, username: t.tg && t.tg.username,
+      return { id: String(t.id), name: t.name, subject: t.subject, status: t.status, username: t.tg && t.tg.username, homeroom: t.homeroom || null, psych: !!t.psych,
         clubs: mine.filter(m => m.type === "c").length, missions: mine.filter(m => m.type === "m").length,
         sessions: ss.length, checkins: checks, avg: ss.length ? Math.round(checks / ss.length * 10) / 10 : 0,
         handShare: checks ? Math.round(hand / checks * 100) : 0, bonusWeek: Number(bw[i] || 0), bonusWeekCap: RULES.BONUS_TEACHER_WEEK,

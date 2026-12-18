@@ -58,6 +58,7 @@ function memCmd([op, k, ...a]) {
     case "HDEL": return h().delete(String(a[0])) ? 1 : 0;
     case "LPUSH": { const x = l(); a.forEach(v => x.unshift(String(v))); return x.length; }
     case "LTRIM": mem.set(k, l().slice(Number(a[0]), Number(a[1]) === -1 ? undefined : Number(a[1]) + 1)); return "OK";
+    case "LSET": { const x = l(); x[Number(a[0])] = String(a[1]); return "OK"; }
     case "LRANGE": return l().slice(Number(a[0]), Number(a[1]) === -1 ? undefined : Number(a[1]) + 1);
     case "DEL": return mem.delete(k) ? 1 : 0;
     case "INCRBY": { const v = Number(mem.get(k) || 0) + Number(a[0]); mem.set(k, String(v)); return v; }

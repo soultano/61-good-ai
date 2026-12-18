@@ -671,6 +671,8 @@ const PF={
     obsB:"👁",obsT:"What did you notice?",obsP:"Notes feed the student’s growth profile. 🌙😔🌀 signals are seen only by the homeroom teacher and psychologist.",obsSave:"Save",obsOk:"Note saved ✓",cls:"Class {g}",hr:"You are the homeroom teacher of {g}",ps:"Psychologist access: whole school"}
 };
 const PL=()=>PF[S.lang];
+// Parent access is not open yet: the "connect a parent" link stays hidden until this is true.
+const PARENTS_OPEN=false;
 const hbar=(label,pct,color)=>`<div class="hb"><span>${label}</span><span class="t"><i style="width:${Math.max(2,pct)}%;background:${color||"var(--violet)"}"></i></span><b>${pct}</b></div>`;
 const canKids=()=>S.me&&(S.me.role==="parent"||S.me.kids>0||S.me.homeroom||S.me.psych||S.admin);
 async function loadKids(){const r=await api("profile",{action:"list"}).catch(()=>({}));S.kidList=r.students||[];S.kidMeta=r;render()}
@@ -713,7 +715,7 @@ function profHTML(x){const p=PL(),a=x.archetype,st=x.stats,list=arr=>arr.map(s=>
   if(r.psych&&r.psych.length)h+=`<div class="sec-t"><h3>${p.recS}</h3></div><div class="tcard"><ul class="ul">${list(r.psych)}</ul></div>`;
   if(r.career)h+=`<div class="sec-t"><h3>${p.career}</h3></div><div class="tcard"><div class="chips">${r.career.fields.map(f=>`<span>${esc(f)}</span>`).join("")}</div><p class="meta" style="margin-top:10px">${esc(r.career.note)}</p></div>`;
   if(x.obs&&x.obs.length)h+=`<div class="sec-t"><h3>${p.obs}</h3></div><div class="tcard">${x.obs.map(o=>`<div class="glog"><div>${o.tags.map(g=>g.e+" "+esc(g.n)).join(" · ")}<small>${esc(o.title)}${o.by?" · "+esc(o.by):""} · ${df({day:"numeric",month:"short"},new Date(o.t))}</small></div></div>`).join("")}</div>`;
-  if(x.view==="student")h+=`<div class="sec-t"><h3>${p.invite}</h3></div><div class="tcard"><p class="meta" style="margin:0 0 10px">${p.inviteP}</p>${x.parents?`<p class="meta">${fmt(p.parentsN,{n:x.parents})}</p>`:""}<button class="big lime" id="invB">${p.invite}</button>${x.parents?`<button class="lnk" style="color:var(--pink)" id="unB">${p.unlink}</button>`:""}</div>`;
+  if(x.view==="student"&&PARENTS_OPEN)h+=`<div class="sec-t"><h3>${p.invite}</h3></div><div class="tcard"><p class="meta" style="margin:0 0 10px">${p.inviteP}</p>${x.parents?`<p class="meta">${fmt(p.parentsN,{n:x.parents})}</p>`:""}<button class="big lime" id="invB">${p.invite}</button>${x.parents?`<button class="lnk" style="color:var(--pink)" id="unB">${p.unlink}</button>`:""}</div>`;
   return h+`<p class="rule">${p.disc}</p>`}
 function renderProf(t,v){if(!S.prof){v.innerHTML=`<div class="spin" style="margin-top:120px"></div>`;return}
   v.innerHTML=profHTML(S.prof);$("profX").onclick=goBack;

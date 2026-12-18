@@ -1,6 +1,6 @@
 // POST {initData, action, ...}: club sessions, QR check-in and teacher bonuses.
 // Teacher (author of the club):
-//   start   {mid}                         -> opens a session of own club, returns it with the first QR code
+//   start   {mid}                         -> opens a session of own club or mission, returns it with the first QR code
 //   qr      {sid}                         -> fresh QR code (+ ms it stays shown) and the live attendee list
 //   end     {sid}                         -> closes the session
 //   mark    {sid, student}                -> marks a student by hand (no phone), same points as a scan
@@ -71,7 +71,6 @@ module.exports = async (req, res) => {
   switch (b.action) {
     case "start": {
       const m = await club(b.mid); if (!m) return;
-      if (m.type !== "c") return send(res, 400, { error: "clubs_only" });
       return view(await A.startSession(me, m));
     }
     case "current": {

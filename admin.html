@@ -7,6 +7,7 @@
 <title>Админка · 61 GOOD AI</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/qrcode.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -53,6 +54,14 @@ details p{margin-top:8px;color:var(--muted);font-weight:600;font-size:13px;line-
 .center p{color:var(--muted);font-weight:700;margin:10px 0 18px;max-width:420px}
 .spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--violet);animation:s 1s linear infinite;margin:0 auto}@keyframes s{to{transform:rotate(360deg)}}
 .hint{font-size:12px;color:var(--muted);font-weight:700;margin-top:10px}
+.qrov{position:fixed;inset:0;background:var(--paper);z-index:50;overflow-y:auto}
+.qrov .in{max-width:1180px;margin:0 auto;padding:18px 16px 50px;display:grid;grid-template-columns:minmax(280px,560px) 1fr;gap:18px;align-items:start}
+@media(max-width:860px){.qrov .in{grid-template-columns:1fr}}
+.qrbig{background:#fff;border-radius:24px;padding:18px;text-align:center;box-shadow:0 2px 0 var(--soft)}
+.qrbig svg{width:100%;height:auto;max-height:70vh;display:block;margin:0 auto}
+.qrbig h1{font-size:20px;margin-bottom:4px}.qrbig .big{font-family:Unbounded,Manrope,sans-serif;font-size:40px;color:var(--violet);margin-top:8px}
+.qrt{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:10px 0 4px}.qrt i{display:block;height:100%;background:var(--violet);animation:qrt linear forwards}@keyframes qrt{from{width:100%}to{width:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--paper);border-radius:14px;padding:10px 12px;font-weight:700;text-align:left;font-size:13px}.chip small{display:block;color:var(--muted);font-size:11px}.chip.live{background:var(--pink);color:#fff}.chip.live small{color:#fff}
 .pfull{padding:6px 0 10px;font-size:13px}.pfull h3{font-size:13px;margin:12px 0 4px}.pfull ul{margin:0;padding-left:18px;line-height:1.5}.pfull .bars .r{grid-template-columns:150px 1fr 40px}
 </style>
 </head>
@@ -66,7 +75,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const dt=t=>t?new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tashkent"}).format(new Date(t)):"—";
 const TYPES={checkin:["Посещения","var(--violet)"],streak:["Серии","var(--sky)"],bonus:["Бонусы учителей","var(--sun)"],mission:["Миссии","var(--lime)"],revoke:["Отменено","var(--pink)"]};
 const ONE={checkin:"Посещение",streak:"Серия",bonus:"Бонус учителя",mission:"Миссия",revoke:"Отмена"};
-let D=null,Q="",PROF=null,PROF_LOADING=false,PF_FLAG=false;
+let D=null,Q="",PROF=null,PROF_LOADING=false,PF_FLAG=false,QS=null,qsTimer=null;
 const CONF={low:"мало",mid:"складывается",high:"достаточно"};
 const TRK=[["persistence","Настойчивость"],["curiosity","Любознательность"],["social","Отзывчивость"],["initiative","Инициативность"],["creativity","Креативность"],["organisation","Организованность"],["selfreg","Саморегуляция"]];
 const FK={people:"👥 Люди",things:"🛠 Действие",ideas:"💡 Идеи",data:"📊 Данные"};
@@ -88,6 +97,34 @@ function profTable(q){
   return list.slice(0,200).map(p=>`<details><summary><span>${p.flags.length?(p.flags.some(f=>f.level==="warn")?"🔴 ":"🟡 "):""}<b>${esc(p.student.name)}</b> <small class="muted">${esc(p.student.grade)}</small><small class="muted" style="display:block;font-size:12px">${p.strengths.slice(0,3).map(s=>esc(s.name)).join(", ")||"данных пока мало"}</small></span><span class="c">${p.archetype?p.archetype.e+" "+esc(p.archetype.name):"—"} · ${CONF[p.confidence]}</span></summary>${profFull(p)}</details>`).join("")}
 async function api(body){const r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:INIT,...body})});return {ok:r.ok,code:r.status,...await r.json().catch(()=>({}))}}
 
+const ST=h=>h.guest?`<span class="tag warn">гость, не зарегистрирован</span>`:h.signed?`<span class="tag ok">был записан</span>`:`<span class="tag">пришёл без записи</span>`;
+const STT=h=>h.guest?"гость (не зарегистрирован)":h.signed?"был записан":"пришёл без записи";
+const tgOf=h=>(h.username?"@"+h.username+" · ":"")+"ID "+h.id;
+const tm=t=>t?new Intl.DateTimeFormat("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tashkent"}).format(new Date(t)):"";
+// --- QR on the admin page: start a session of a club or mission, show the code full screen, watch who comes ---
+async function qrOpen(mid,title){clearTimeout(qsTimer);QS={title,loading:true};qrDraw();
+  const r=await api({action:"sess_start",mid}).catch(()=>({}));
+  if(!r.session){QS=null;qrDraw();alert("Не удалось начать занятие. Попробуйте ещё раз.");return}
+  QS=r.session;qrDraw();qrPoll()}
+function qrPoll(){clearTimeout(qsTimer);if(!QS||!QS.open)return;
+  qsTimer=setTimeout(async()=>{if(!QS)return;const r=await api({action:"sess_qr",sid:QS.id}).catch(()=>({}));if(r.session&&QS)QS=r.session;qrDraw();qrPoll()},Math.max(1500,((QS.qr&&QS.qr.ttl)||20000)+300))}
+function qrSVG(text){try{const q=qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:10,margin:2,scalable:true})}catch(e){return ""}}
+function qrDraw(){let o=$("qrov");
+  if(!QS){if(o)o.remove();return}
+  if(!o){o=document.createElement("div");o.id="qrov";o.className="qrov";document.body.appendChild(o)}
+  const s=QS;if(s.loading){o.innerHTML=`<div class="center"><div class="spin"></div></div>`;return}
+  const sec=s.qr?Math.max(1,Math.round(s.qr.ttl/1000)):0,list=s.here||[];
+  o.innerHTML=`<div class="in"><div class="qrbig"><small class="muted">${s.type==="m"?"🎯 Миссия":"🎨 Кружок"} · ${esc(s.teacherName||"")}</small><h1>${esc(s.title)}</h1>
+    ${s.open?`${qrSVG(s.qr.url)}<div class="qrt"><i style="animation-duration:${sec}s"></i></div><p class="hint">Наведите камеру телефона на код. Он меняется каждые 20 секунд, скриншот не сработает. Отметиться может любой: записанный, незаписанный и даже ещё не зарегистрированный (сохранится его Telegram).</p>`:`<p class="muted" style="margin:30px 0">Занятие завершено, QR больше не работает.</p>`}
+    <div class="big">${list.length}</div><small class="muted">пришли</small></div>
+  <div><div class="head" style="margin-bottom:12px"><h2 style="margin:0">Кто пришёл</h2><div class="tools"><button class="btn" id="qrCsv">CSV</button>${s.open?`<button class="btn no" id="qrEnd">Завершить занятие</button>`:""}<button class="btn dark" id="qrX">✕ Закрыть</button></div></div>
+  <div class="card"><div class="tw"><table><tr><th>#</th><th>Имя</th><th>Telegram</th><th>Статус</th><th class="n">Время</th></tr>
+  ${list.map((h,i)=>`<tr><td class="muted">${list.length-i}</td><td><b>${esc(h.name)}</b><small>${esc(h.grade||"")}${h.via==="hand"?" · отмечен вручную":""}</small></td><td>${h.username?`<a href="https://t.me/${esc(h.username)}" target="_blank">@${esc(h.username)}</a>`:"—"}<small>ID ${esc(h.id)}</small></td><td>${ST(h)}</td><td class="n">${tm(h.t)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Пока никто не отметился</td></tr>`}</table></div></div>
+  ${s.absent&&s.absent.length?`<div class="card"><h2>Записаны, но не пришли: ${s.absent.length}</h2><p class="muted">${s.absent.map(k=>esc(k.name)+(k.grade?" ("+esc(k.grade)+")":"")+(k.username?" @"+esc(k.username):"")).join(", ")}</p></div>`:""}</div></div>`;
+  $("qrX").onclick=()=>{clearTimeout(qsTimer);QS=null;qrDraw();boot()};
+  const e=$("qrEnd");if(e)e.onclick=async()=>{if(!confirm("Завершить занятие? QR перестанет работать."))return;e.disabled=true;const r=await api({action:"sess_end",sid:s.id}).catch(()=>({}));if(r.session)QS=r.session;clearTimeout(qsTimer);qrDraw()};
+  $("qrCsv").onclick=()=>csv("attendance-"+s.id+".csv",[["Занятие","Имя","Класс","Telegram username","Telegram ID","Статус","Как","Время"],...list.map(h=>[s.title,h.name,h.grade||"",h.username?"@"+h.username:"",h.id,STT(h),h.via==="hand"?"вручную":"QR",dt(h.t)])]);
+}
 function gate(title,text){$("app").innerHTML=`<div class="center"><div><h1>${title}</h1><p>${text}</p><a class="btn dark" href="https://t.me/goodaiuz_bot" style="text-decoration:none;display:inline-block;padding:12px 18px">Открыть бота</a></div></div>`}
 async function boot(){
   if(!INIT)return gate("Админка 61 GOOD AI","Откройте её через бота: команда /admin → «Открыть админку». Вход идёт через ваш Telegram, пароль не нужен.");
@@ -112,8 +149,13 @@ function draw(){const t=D.totals,pw=D.pointsWeek,issued=sum(pw),prev=sum(D.point
     <div class="tile"><small>Занятий за 7 дней</small><b>${t.sessions7}</b>${t.openNow?`<span class="tag live">идёт: ${t.openNow}</span>`:""}</div>
     <div class="tile"><small>Отметок за 7 дней</small><b>${t.checkins7}</b></div>
     <div class="tile"><small>Разных учеников на занятиях</small><b>${t.unique7}</b></div>
+    ${t.guests?`<div class="tile"><small>Гости без регистрации</small><b>${t.guests}</b></div>`:""}
     <div class="tile dark"><small>GOOD за неделю</small><b>${issued}</b><small>прошлая: ${prev}</small></div>
   </div>
+
+  <div class="card"><h2>📷 Отметка по QR на уроке</h2>
+    <p class="hint" style="margin:-4px 0 12px">Выберите миссию или кружок: откроется большой QR на весь экран. Ученики сканируют камерой телефона, отметка засчитывается сразу, даже если ученик не записывался или ещё не зарегистрирован. Список пришедших с Telegram обновляется сам.</p>
+    <div class="chips">${[...D.missions.map(m=>({...m,k:"🎯"})),...D.clubs.map(c=>({...c,k:"🎨"}))].sort((a,b)=>(b.live-a.live)||String(a.date||"9").localeCompare(String(b.date||"9"))).map(x=>`<button class="chip ${x.live?"live":""}" data-qr="${esc(x.id)}" data-qt="${esc(x.title)}">${x.k} ${esc(x.title)}<small>${x.live?"🔴 идёт, показать QR":esc(x.teacher)+(x.date?" · "+esc(x.date):"")}</small></button>`).join("")||`<p class="muted">Пока нет ни миссий, ни кружков.</p>`}</div></div>
 
   ${D.pending.length?`<div class="card"><h2>🧑‍🏫 Заявки учителей</h2><div class="tw"><table>${D.pending.map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.subject)}${p.username?" · @"+esc(p.username):""} · ID ${esc(p.id)}</small></td><td class="n"><button class="btn" data-ap="${esc(p.id)}">✓ Одобрить</button> <button class="btn no" data-rj="${esc(p.id)}">✕</button></td></tr>`).join("")}</table></div></div>`:""}
 
@@ -121,7 +163,7 @@ function draw(){const t=D.totals,pw=D.pointsWeek,issued=sum(pw),prev=sum(D.point
     <div class="card"><h2>⚡ GOOD за неделю</h2>
       <div class="bars">${Object.keys(TYPES).filter(k=>pw[k]).map(k=>`<div class="r"><span>${TYPES[k][0]}</span><span class="t"><i style="width:${Math.abs(pw[k])/maxType*100}%;background:${TYPES[k][1]}"></i></span><span class="v">${pw[k]}</span></div>`).join("")||`<p class="muted">Пока нет начислений на этой неделе</p>`}</div>
       <p class="hint">На одного ученика, который был на занятиях: ${perStudent} GOOD. Норма 30–50, выше 60 две недели подряд — повод снизить начисления.</p></div>
-    <div class="card"><h2>📅 Последние занятия</h2>${D.sessions.length?D.sessions.slice(0,12).map(s=>`<details><summary>${s.live?`<span class="tag live">идёт</span>`:""}<span>${esc(s.title)}<small class="muted" style="display:block;font-size:12px">${esc(s.teacher)} · ${dt(s.startedAt)}</small></span><span class="c">${s.here.length} чел.${s.bonus?" · 🌟"+s.bonus:""}</span></summary><p>${s.here.map(h=>esc(h.name)+(h.via==="hand"?" ✍️":"")).join(", ")||"никто не отметился"}</p></details>`).join(""):`<p class="muted">Занятий ещё не было. Учитель запускает их кнопкой «▶ Начать занятие» у кружка.</p>`}</div>
+    <div class="card"><h2>📅 Последние занятия</h2>${D.sessions.length?D.sessions.slice(0,12).map(s=>`<details><summary>${s.live?`<span class="tag live">идёт</span>`:""}<span>${esc(s.title)}<small class="muted" style="display:block;font-size:12px">${esc(s.teacher)} · ${dt(s.startedAt)}</small></span><span class="c">${s.type==="m"?"🎯 ":""}${s.here.length} чел.${s.bonus?" · 🌟"+s.bonus:""}</span></summary>${s.here.length?`<div class="tw"><table>${s.here.map(h=>`<tr><td><b>${esc(h.name)}</b>${h.via==="hand"?" ✍️":""}<small>${esc(h.grade||"")}</small></td><td>${h.username?"@"+esc(h.username):"—"}<small>ID ${esc(h.id)}</small></td><td>${ST(h)}</td><td class="n">${tm(h.t)}</td></tr>`).join("")}</table></div>`:`<p>никто не отметился</p>`}${s.live?`<button class="btn" data-qr="${esc(s.mid)}" data-qt="${esc(s.title)}" style="margin-top:8px">📷 Показать QR</button>`:""}</details>`).join(""):`<p class="muted">Занятий ещё не было. Запустите занятие кнопкой выше или учитель в приложении: «▶ Начать занятие».</p>`}</div>
   </div>
 
   <div class="card"><h2>🧑‍🏫 Учителя</h2><div class="tw"><table><tr><th>Учитель</th><th class="n">Кружки</th><th class="n">Миссии</th><th class="n">Занятия</th><th class="n">Отметки</th><th class="n">В среднем</th><th class="n">Вручную</th><th class="n">Бонусы (неделя)</th><th>Последнее занятие</th></tr>
@@ -129,10 +171,10 @@ function draw(){const t=D.totals,pw=D.pointsWeek,issued=sum(pw),prev=sum(D.point
     <p class="hint">«Вручную» — доля отметок, которые учитель поставил сам, без QR. Больше 30% подсвечено: стоит уточнить, почему.</p></div>
 
   <div class="grid2">
-    <div class="card"><h2>🎨 Кружки</h2><div class="tw"><table><tr><th>Кружок</th><th class="n">Записано</th><th class="n">Занятий</th><th class="n">Ср. посещ.</th><th>Последнее</th></tr>
-      ${D.clubs.map(c=>`<tr><td><b>${esc(c.title)}</b><small>${esc(c.teacher)}</small>${c.live?` <span class="tag live">идёт</span>`:""}</td><td class="n">${c.signed}/${c.spots}</td><td class="n">${c.sessions}</td><td class="n">${c.avg}</td><td>${dt(c.last)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Кружков пока нет</td></tr>`}</table></div></div>
-    <div class="card"><h2>🎯 GOOD-миссии</h2><div class="tw"><table><tr><th>Миссия</th><th class="n">GOOD</th><th class="n">Записано</th><th class="n">Выполнили</th></tr>
-      ${D.missions.map(m=>`<tr><td><b>${esc(m.title)}</b><small>${esc(m.teacher)}${m.date?" · "+esc(m.date):""}${m.status!=="open"?" · набор закрыт":""}</small></td><td class="n">+${m.gp}</td><td class="n">${m.signed}</td><td class="n">${m.done}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Миссий пока нет</td></tr>`}</table></div></div>
+    <div class="card"><h2>🎨 Кружки</h2><div class="tw"><table><tr><th>Кружок</th><th class="n">Записано</th><th class="n">Занятий</th><th class="n">Ср. посещ.</th><th>Последнее</th><th></th></tr>
+      ${D.clubs.map(c=>`<tr><td><b>${esc(c.title)}</b><small>${esc(c.teacher)}</small>${c.live?` <span class="tag live">идёт</span>`:""}</td><td class="n">${c.signed}/${c.spots}</td><td class="n">${c.sessions}</td><td class="n">${c.avg}</td><td>${dt(c.last)}</td><td class="n"><button class="btn" data-qr="${esc(c.id)}" data-qt="${esc(c.title)}">📷 QR</button></td></tr>`).join("")||`<tr><td colspan="6" class="muted">Кружков пока нет</td></tr>`}</table></div></div>
+    <div class="card"><h2>🎯 GOOD-миссии</h2><div class="tw"><table><tr><th>Миссия</th><th class="n">GOOD</th><th class="n">Записано</th><th class="n">Пришли</th><th class="n">Выполнили</th><th></th></tr>
+      ${D.missions.map(m=>`<tr><td><b>${esc(m.title)}</b>${m.live?` <span class="tag live">идёт</span>`:""}<small>${esc(m.teacher)}${m.date?" · "+esc(m.date):""}${m.status!=="open"?" · набор закрыт":""}</small></td><td class="n">+${m.gp}</td><td class="n">${m.signed}</td><td class="n">${m.came}</td><td class="n">${m.done}</td><td class="n"><button class="btn" data-qr="${esc(m.id)}" data-qt="${esc(m.title)}">📷 QR</button></td></tr>`).join("")||`<tr><td colspan="6" class="muted">Миссий пока нет</td></tr>`}</table></div></div>
   </div>
 
   <div class="card"><h2>🎒 Ученики <span class="tools"><input class="q" id="q" placeholder="Поиск: имя или класс" value="${esc(Q)}"><button class="btn" id="csvS">CSV учеников</button><button class="btn" id="csvA">CSV посещений</button></span></h2>
@@ -150,13 +192,14 @@ function draw(){const t=D.totals,pw=D.pointsWeek,issued=sum(pw),prev=sum(D.point
   $("rf").onclick=()=>{$("rf").textContent="…";boot()};
   const qi=$("q");qi.oninput=()=>{Q=qi.value;const p=qi.selectionStart;draw();const n=$("q");n.focus();n.setSelectionRange(p,p)};
   document.querySelectorAll("[data-ap],[data-rj]").forEach(b=>b.onclick=async()=>{b.disabled=true;await api({id:b.dataset.ap||b.dataset.rj,approve:!!b.dataset.ap});boot()});
+  document.querySelectorAll("[data-qr]").forEach(b=>b.onclick=e=>{e.preventDefault();qrOpen(b.dataset.qr,b.dataset.qt)});
   const pf=$("pfF");pf.onchange=()=>{PF_FLAG=pf.checked;draw()};
   $("csvP").onclick=()=>PROF&&csv("profiles.csv",[["Ученик","Класс","Архетип","Вторичный","Данные","Событий","Сильные стороны","Зоны роста","Внимание: люди/действие/идеи/данные","Направления","Профориентация","Сигналы",...TRK.map(k=>k[1])],
     ...PROF.map(p=>[p.student.name,p.student.grade,p.archetype?p.archetype.name:"",p.archetype&&p.archetype.secondary?p.archetype.secondary.name:"",CONF[p.confidence],p.events,p.strengths.map(s=>s.name).join(", "),p.growth.map(s=>s.name).join(", "),
       ["people","things","ideas","data"].map(k=>p.focus[k]).join("/"),p.domains.filter(d=>d.count).map(d=>d.name+" "+d.count).join(", "),p.recs.career?p.recs.career.fields.join(", "):"",p.flags.map(f=>f.text).join(" "),...TRK.map(k=>(p.traits.find(t=>t.key===k[0])||{}).score)])]);
   if(!PROF&&!PROF_LOADING){PROF_LOADING=true;api({action:"profiles"}).then(r=>{PROF=(r.profiles||[]).sort((a,b)=>b.flags.length-a.flags.length||String(a.student.grade).localeCompare(String(b.student.grade))||a.student.name.localeCompare(b.student.name));PROF_LOADING=false;draw()}).catch(()=>{PROF_LOADING=false})}
   $("csvS").onclick=()=>csv("students.csv",[["Имя","Класс","GOOD","Уровень","Посещений"],...D.students.map(s=>[s.name,s.grade,s.pts,s.level,s.visits])]);
-  $("csvA").onclick=()=>csv("attendance.csv",[["Дата","Кружок","Учитель","Ученик","Как"],...D.sessions.flatMap(s=>s.here.map(h=>[dt(s.startedAt),s.title,s.teacher,h.name,h.via==="hand"?"вручную":"QR"]))]);
+  $("csvA").onclick=()=>csv("attendance.csv",[["Дата","Тип","Занятие","Учитель","Имя","Класс","Telegram username","Telegram ID","Статус","Как","Время отметки"],...D.sessions.flatMap(s=>s.here.map(h=>[dt(s.startedAt),s.type==="m"?"миссия":"кружок",s.title,s.teacher,h.name,h.grade||"",h.username?"@"+h.username:"",h.id,STT(h),h.via==="hand"?"вручную":"QR",dt(h.t)]))]);
 }
 // CSV with a BOM so Excel opens Cyrillic correctly; clipboard when the in-app browser can't download.
 function csv(name,rows){const text="﻿"+rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n");

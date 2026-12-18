@@ -9,6 +9,10 @@
 //       streak:{student} hash mid -> JSON {n,last}, day:{student}:{date} check-ins with points that day,
 //       bon:{sid} hash student -> bonus given, bonsum:{sid}, bwk:{teacher}:{week}, bsw:{teacher}:{student}:{week},
 //       log:{student} list, ledger list, wk:{week} hash type -> GOOD issued, pts:{student}, cls:{grade}.
+// Sessions work for clubs and missions alike. Whoever scans is counted, signed up or not:
+//   a registered student who had not signed up is added to the club/mission (joins:{mid} -> joined, walk-in);
+//   someone not registered yet is saved as a guest: guest:{tg id} JSON {id,name,username}, guests set,
+//   gatt:{tg id} set of sessions, and att:{sid} gets {guest:true}. Registering later keeps these visits.
 const crypto = require("crypto");
 const { BOT_TOKEN, kv, kvPipe, hash, getUser, tg } = require("./_lib");
 
@@ -74,7 +78,7 @@ async function startSession(teacher, m) {
     cur.closedAt = Date.now(); await saveSess(cur);
   }
   const now = Date.now();
-  const s = { id: crypto.randomBytes(4).toString("hex"), mid: m.id, title: m.title, teacherId: String(teacher.id), teacherName: teacher.name,
+  const s = { id: crypto.randomBytes(4).toString("hex"), mid: m.id, type: m.type || "c", title: m.title, teacherId: String(teacher.id), teacherName: teacher.name,
     prev: (await kv("GET", `mlast:${m.id}`)) || null, startedAt: now, endsAt: now + RULES.SESSION_MS, closedAt: null };
   await kvPipe([["SET", `sess:${s.id}`, JSON.stringify(s)], ["SADD", "sessions", s.id], ["SADD", `msess:${m.id}`, s.id],
     ["SADD", `tsess:${teacher.id}`, s.id], ["SET", `topen:${teacher.id}`, s.id], ["SET", `mlast:${m.id}`, s.id]]);
@@ -108,18 +112,63 @@ async function checkIn(student, s, via) {
   const sid = String(student.id), now = Date.now();
   const first = await kv("HSETNX", `att:${s.id}`, sid, JSON.stringify({ t: now, pts: 0, via }));
   if (!first) return { error: "already", title: s.title };
-  const [day, st] = await kvPipe([["INCR", `day:${sid}:${dayKey()}`], ["HGET", `streak:${sid}`, s.mid]]);
+  const [day, st, joined] = await kvPipe([["INCR", `day:${sid}:${dayKey()}`], ["HGET", `streak:${sid}`, s.mid], ["HGET", `joins:${s.mid}`, sid]]);
+  // Came without signing up: count them in the club/mission, so the teacher sees them and can confirm a mission.
+  const signed = !!joined;
+  if (!signed) await kvPipe([["HSET", `joins:${s.mid}`, sid, "joined"], ["SADD", `uj:${sid}`, s.mid]]);
   const old = st ? JSON.parse(st) : { n: 0, last: null };
   const n = old.last && old.last === s.prev ? old.n + 1 : 1;
   const counts = day <= RULES.DAY_MAX;
   const streakBonus = counts && n % RULES.STREAK_EVERY === 0 ? RULES.STREAK_BONUS : 0;
   const pts = counts ? RULES.CHECKIN : 0;
-  await kvPipe([["HSET", `att:${s.id}`, sid, JSON.stringify({ t: now, pts, bonusStreak: streakBonus, streak: n, via })],
+  await kvPipe([["HSET", `att:${s.id}`, sid, JSON.stringify({ t: now, pts, bonusStreak: streakBonus, streak: n, via, signed })],
     ["HSET", `streak:${sid}`, s.mid, JSON.stringify({ n, last: s.id })], ["SADD", `uatt:${sid}`, s.id], ["EXPIRE", `day:${sid}:${dayKey()}`, 172800]]);
   const meta = { sid: s.id, title: s.title, by: s.teacherId, via };
   await award(student, pts, "checkin", meta);
   await award(student, streakBonus, "streak", { ...meta, streak: n });
-  return { ok: true, title: s.title, pts, streak: n, streakBonus, capped: !counts };
+  return { ok: true, title: s.title, pts, streak: n, streakBonus, capped: !counts, signed };
+}
+
+// Someone who scanned the QR but has not registered in the app yet: saved with their Telegram data, no points.
+async function guestCheckIn(from, s) {
+  const id = String(from.id), now = Date.now();
+  const g = { id, name: [from.first_name, from.last_name].filter(Boolean).join(" ") || (from.username ? "@" + from.username : "Гость"),
+    username: from.username || null, lang: from.language_code || null, at: now };
+  const first = await kv("HSETNX", `att:${s.id}`, id, JSON.stringify({ t: now, pts: 0, via: "qr", guest: true, signed: false }));
+  if (!first) return { error: "already", title: s.title };
+  await kvPipe([["SET", `guest:${id}`, JSON.stringify(g)], ["SADD", "guests", id], ["SADD", `gatt:${id}`, s.id]]);
+  return { ok: true, title: s.title, guest: true };
+}
+
+// After a guest registers as a student: their visits become their own (no points for the past, profile counts them).
+async function adoptGuest(u) {
+  const id = String(u.id);
+  const sids = await kv("SMEMBERS", `gatt:${id}`);
+  if (!sids || !sids.length) return 0;
+  const raw = await kvPipe(sids.flatMap(sid => [["HGET", `att:${sid}`, id], ["GET", `sess:${sid}`]]));
+  const cmds = [];
+  sids.forEach((sid, i) => {
+    if (!raw[2 * i]) return;
+    const r = JSON.parse(raw[2 * i]); delete r.guest; r.wasGuest = true;
+    cmds.push(["HSET", `att:${sid}`, id, JSON.stringify(r)], ["SADD", `uatt:${id}`, sid]);
+    const s = raw[2 * i + 1] && JSON.parse(raw[2 * i + 1]);
+    if (s) cmds.push(["HSETNX", `joins:${s.mid}`, id, "joined"], ["SADD", `uj:${id}`, s.mid]);
+  });
+  cmds.push(["DEL", `gatt:${id}`], ["SREM", "guests", id]);
+  await kvPipe(cmds);
+  return sids.length;
+}
+
+// Names and Telegram data for a list of ids: registered users first, guests for the rest.
+async function people(ids) {
+  if (!ids.length) return {};
+  const raw = await kvPipe(ids.flatMap(id => [["GET", `user:${id}`], ["GET", `guest:${id}`]]));
+  return Object.fromEntries(ids.map((id, i) => {
+    const u = raw[2 * i] && JSON.parse(raw[2 * i]), g = raw[2 * i + 1] && JSON.parse(raw[2 * i + 1]);
+    if (u) return [id, { name: u.name, grade: u.grade || "", username: u.tg && u.tg.username || null, role: u.role, guest: false }];
+    if (g) return [id, { name: g.name, grade: "", username: g.username, role: "guest", guest: true }];
+    return [id, { name: "?", grade: "", username: null, role: null, guest: false }];
+  }));
 }
 
 // Takes a check-in back (wrong person, forwarded QR) and subtracts what it gave.
@@ -134,7 +183,7 @@ async function revoke(s, studentId) {
     ["INCRBY", `bsw:${s.teacherId}:${sid}:${wk}`, -given], ["INCRBY", `bwk:${s.teacherId}:${wk}`, -given]]);
   const back = (rec.pts || 0) + (rec.bonusStreak || 0) + given;
   const st = JSON.parse(await kv("HGET", `streak:${sid}`, s.mid) || "null");
-  await kvPipe([["HDEL", `att:${s.id}`, sid], ["SREM", `uatt:${sid}`, s.id],
+  await kvPipe([["HDEL", `att:${s.id}`, sid], ["SREM", `uatt:${sid}`, s.id], ["SREM", `gatt:${sid}`, s.id],
     ...(rec.pts ? [["DECRBY", `day:${sid}:${dayKey(rec.t)}`, 1]] : []),
     ...(st && st.last === s.id ? [["HSET", `streak:${sid}`, s.mid, JSON.stringify({ n: Math.max(0, (rec.streak || 1) - 1), last: s.prev })]] : [])]);
   if (student && back) await award(student, -back, "revoke", { sid: s.id, title: s.title, by: s.teacherId });
@@ -149,7 +198,7 @@ async function bonus(teacher, s, studentId, amount, reason) {
   const sid = String(studentId);
   const att = await attendance(s.id);
   if (!att[sid]) return { error: "not_attended" };
-  const pool = Math.min(RULES.POOL_MAX, RULES.POOL_PER * Object.keys(att).length), wk = weekKey(), tid = String(teacher.id);
+  const pool = Math.min(RULES.POOL_MAX, RULES.POOL_PER * Object.values(att).filter(r => !r.guest).length), wk = weekKey(), tid = String(teacher.id);
   const steps = [
     [`bonsum:${s.id}`, null, pool, "pool"],
     [`bon:${s.id}`, sid, RULES.BONUS_STUDENT_SESSION, "student_session"],
@@ -177,14 +226,14 @@ async function sessionView(s, joins = {}) {
   const att = await attendance(s.id);
   const ids = [...new Set([...Object.keys(att), ...Object.keys(joins)])];
   const wk = weekKey();
-  const [given, used, weekUsed, ...raw] = await kvPipe([["HGETALL", `bon:${s.id}`], ["GET", `bonsum:${s.id}`], ["GET", `bwk:${s.teacherId}:${wk}`],
-    ...ids.map(id => ["GET", `user:${id}`])]);
-  const users = Object.fromEntries(ids.map((id, i) => [id, raw[i] ? JSON.parse(raw[i]) : null]));
+  const [given, used, weekUsed] = await kvPipe([["HGETALL", `bon:${s.id}`], ["GET", `bonsum:${s.id}`], ["GET", `bwk:${s.teacherId}:${wk}`]]);
+  const who = await people(ids);
   const g = hash(given);
-  const row = id => ({ id, name: users[id] ? users[id].name : "?", grade: users[id] ? users[id].grade : "" });
-  const here = Object.entries(att).sort((a, b) => b[1].t - a[1].t).map(([id, r]) => ({ ...row(id), t: r.t, via: r.via, pts: r.pts + (r.bonusStreak || 0), streak: r.streak, bonus: Number(g[id] || 0) }));
-  const pool = Math.min(RULES.POOL_MAX, RULES.POOL_PER * here.length);
-  return { id: s.id, mid: s.mid, title: s.title, startedAt: s.startedAt, endsAt: s.endsAt, open: isOpen(s), closedAt: s.closedAt,
+  const row = id => ({ id, name: who[id].name, grade: who[id].grade, username: who[id].username });
+  const here = Object.entries(att).sort((a, b) => b[1].t - a[1].t).map(([id, r]) => ({ ...row(id), t: r.t, via: r.via, pts: r.pts + (r.bonusStreak || 0), streak: r.streak,
+    bonus: Number(g[id] || 0), guest: !!r.guest, signed: r.signed !== false }));
+  const pool = Math.min(RULES.POOL_MAX, RULES.POOL_PER * here.filter(h => !h.guest).length);
+  return { id: s.id, mid: s.mid, type: s.type || "c", title: s.title, startedAt: s.startedAt, endsAt: s.endsAt, open: isOpen(s), closedAt: s.closedAt,
     canEdit: Date.now() - s.startedAt <= RULES.BONUS_MS,
     here, absent: Object.keys(joins).filter(id => !att[id]).map(row),
     pool, poolLeft: Math.max(0, pool - Number(used || 0)), weekLeft: Math.max(0, RULES.BONUS_TEACHER_WEEK - Number(weekUsed || 0)),
@@ -209,6 +258,13 @@ async function dashboard(users) {
   const wk = weekKey(), prevWk = weekKey(Date.now() - 7 * 86400e3);
   const [wkNow, wkPrev, ...bw] = await kvPipe([["HGETALL", `wk:${wk}`], ["HGETALL", `wk:${prevWk}`], ...teachers.map(t => ["GET", `bwk:${t.id}:${wk}`])]);
   const name = Object.fromEntries(users.map(u => [String(u.id), u.name]));
+  const byId = Object.fromEntries(users.map(u => [String(u.id), u]));
+  const guestIds = [...new Set(sessions.flatMap(s => Object.keys(s.att)).filter(id => !byId[id]))];
+  const guestRaw = guestIds.length ? await kvPipe(guestIds.map(id => ["GET", `guest:${id}`])) : [];
+  const guests = Object.fromEntries(guestIds.map((id, i) => [id, guestRaw[i] ? JSON.parse(guestRaw[i]) : { id, name: id, username: null }]));
+  const person = (id, r) => { const u = byId[id], g = guests[id];
+    return { id, name: u ? u.name : g ? g.name : id, grade: u ? u.grade || "" : "", username: u ? u.tg && u.tg.username || null : g ? g.username : null,
+      guest: !u, signed: r.signed !== false, via: r.via, t: r.t }; };
   const since = Date.now() - 7 * 86400e3;
   const recent = sessions.filter(s => s.startedAt >= since);
   const visits = {};
@@ -227,6 +283,7 @@ async function dashboard(users) {
       checkins7: recent.reduce((n, s) => n + Object.keys(s.att).length, 0),
       unique7: new Set(recent.flatMap(s => Object.keys(s.att))).size,
       openNow: sessions.filter(s => isOpen(s)).length,
+      guests: guestIds.length,
     },
     pointsWeek: num(wkNow), pointsPrevWeek: num(wkPrev),
     teachers: teachers.map((t, i) => {
@@ -244,12 +301,16 @@ async function dashboard(users) {
       const ss = sessions.filter(s => s.mid === m.id);
       const checks = ss.reduce((n, s) => n + Object.keys(s.att).length, 0);
       return { id: m.id, title: m.title, teacher: m.authorName, signed: Object.keys(m.joins).length, spots: m.spots, sessions: ss.length,
-        avg: ss.length ? Math.round(checks / ss.length * 10) / 10 : 0, last: ss[0] ? ss[0].startedAt : null, live: ss.some(s => isOpen(s)) };
+        avg: ss.length ? Math.round(checks / ss.length * 10) / 10 : 0, last: ss[0] ? ss[0].startedAt : null, live: ss.some(s => isOpen(s)),
+        liveSid: (ss.find(s => isOpen(s)) || {}).id || null };
     }).sort((a, b) => b.sessions - a.sessions),
-    missions: missions.filter(m => m.type === "m").map(m => ({ id: m.id, title: m.title, teacher: m.authorName, gp: m.gp, date: m.date,
-      signed: Object.keys(m.joins).length, done: Object.values(m.joins).filter(x => x === "done").length, status: m.status })),
-    sessions: sessions.slice(0, 40).map(s => ({ id: s.id, title: s.title, teacher: s.teacherName, startedAt: s.startedAt, live: isOpen(s), bonus: s.bonus,
-      here: Object.entries(s.att).map(([id, r]) => ({ name: name[id] || id, via: r.via })) })),
+    missions: missions.filter(m => m.type === "m").map(m => { const ss = sessions.filter(s => s.mid === m.id);
+      return { id: m.id, title: m.title, teacher: m.authorName, gp: m.gp, date: m.date, time: m.time || "",
+        signed: Object.keys(m.joins).length, done: Object.values(m.joins).filter(x => x === "done").length, status: m.status,
+        came: new Set(ss.flatMap(s => Object.keys(s.att))).size, live: ss.some(s => isOpen(s)), liveSid: (ss.find(s => isOpen(s)) || {}).id || null }; }),
+    sessions: sessions.slice(0, 60).map(s => ({ id: s.id, mid: s.mid, type: s.type || (missions.find(m => m.id === s.mid) || {}).type || "c", title: s.title, teacher: s.teacherName,
+      startedAt: s.startedAt, live: isOpen(s), bonus: s.bonus,
+      here: Object.entries(s.att).sort((a, b) => a[1].t - b[1].t).map(([id, r]) => person(id, r)) })),
     students: students.map((u, i) => { const p = Number(ptsRaw[i] || 0); return { id: String(u.id), name: u.name, grade: u.grade, pts: p, level: level(p).name, visits: visits[u.id] || 0 }; })
       .sort((a, b) => b.pts - a.pts),
     ledger: ledgerRaw.map(x => JSON.parse(x)).map(e => ({ ...e, byName: name[e.by] || "" })),
@@ -257,4 +318,4 @@ async function dashboard(users) {
 }
 
 module.exports = { RULES, REASONS, LEVELS, level, dayKey, weekKey, qrCode, readCode, getSess, isOpen, startSession, endSession, openSessionOf,
-  attendance, award, checkIn, revoke, bonus, sessionView, dashboard };
+  attendance, award, checkIn, guestCheckIn, adoptGuest, people, revoke, bonus, sessionView, dashboard };

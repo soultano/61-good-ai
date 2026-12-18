@@ -9,7 +9,8 @@
 //   - observed behaviour traits (persistence, curiosity, social, initiative, creativity, organisation, self-regulation).
 //
 // Keys read: user:{id}, uatt:{id}, uj:{id}, log:{id}, streak:{id}, sess:{sid}, att:{sid}, sobs:{sid}, mission:{mid}, joins:{mid}.
-// Keys written: sobs:{sid} hash student -> JSON {t, by, tags} (teacher observations, see observe()).
+// Keys written: sobs:{sid} hash student -> JSON {t, by, tags} (teacher observations, see observe()),
+//   prof:{student} last full profile (JSON), profh:{student} weekly history (list, newest first, 52 weeks).
 const crypto = require("crypto");
 const { BOT_TOKEN, kv, kvPipe, hash, tg, allUsers, isAdmin } = require("./_lib");
 
@@ -321,6 +322,36 @@ async function observe(teacher, s, studentId, tagList) {
 }
 const sessionObs = async sid => Object.fromEntries(Object.entries(hash(await kv("HGETALL", `sobs:${sid}`))).map(([k, v]) => [k, JSON.parse(v).tags]));
 
+// Stores the full profiles in the database: the latest one, and one history entry per week
+// (archetype, confidence, traits, flags), so later they can be given to parents or exported.
+const weekId = (t = Date.now()) => { const d = new Date(t + 5 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+async function saveSnapshots(P) {
+  const list = Object.values(P);
+  if (!list.length) return 0;
+  const wk = weekId();
+  const heads = await kvPipe(list.map(p => ["LRANGE", `profh:${p.student.id}`, 0, 0]));
+  const cmds = [];
+  list.forEach((p, i) => {
+    const id = p.student.id;
+    cmds.push(["SET", `prof:${id}`, JSON.stringify(p)]);
+    const h = JSON.stringify({ week: wk, t: p.updatedAt, arch: p.archetype && p.archetype.key, second: p.archetype && p.archetype.secondary && p.archetype.secondary.key,
+      confidence: p.confidence, events: p.events, traits: Object.fromEntries(p.traits.map(t => [t.key, t.score])), focus: p.focus, flags: p.flags.map(f => f.text) });
+    const last = heads[i] && heads[i][0] && JSON.parse(heads[i][0]);
+    if (last && last.week === wk) cmds.push(["LSET", `profh:${id}`, 0, h]);
+    else cmds.push(["LPUSH", `profh:${id}`, h], ["LTRIM", `profh:${id}`, 0, 51]);
+  });
+  await kvPipe(cmds);
+  return list.length;
+}
+async function allProfiles() {
+  const students = (await allUsers()).filter(u => u.role === "student");
+  const P = await profiles(students.map(u => u.id));
+  await saveSnapshots(P);
+  const hist = Object.keys(P).length ? await kvPipe(Object.keys(P).map(id => ["LRANGE", `profh:${id}`, 0, 11])) : [];
+  Object.keys(P).forEach((id, i) => { P[id].history = (hist[i] || []).map(x => JSON.parse(x)); });
+  return P;
+}
+
 // --- weekly digest: parents get their child's profile, homeroom teachers their class, psychologists the flags ---
 const plural = (n, one, few, many) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`;
 const short = p => {
@@ -344,6 +375,7 @@ async function digest(appUrl) {
   const users = await allUsers();
   const students = users.filter(u => u.role === "student");
   const P = await profiles(students.map(u => u.id));
+  await saveSnapshots(P);
   const btn = (text, sid) => ({ reply_markup: { inline_keyboard: [[{ text, web_app: { url: `${appUrl}${sid ? "?p=" + sid : ""}` } }]] } });
   let sent = 0;
   const send = async (chat, text, extra = {}) => { const r = await tg("sendMessage", { chat_id: chat, text, ...extra }).catch(() => null); if (r && r.ok) sent++; };
@@ -377,4 +409,4 @@ async function digest(appUrl) {
 }
 
 module.exports = { CATS, OBS, CONCERN, TRAITS, ARCH, compute, forView, profiles, profileOf, loadSignals, access, visibleStudents,
-  observe, sessionObs, inviteCode, readInvite, inviteStudentId, digest, parentText };
+  observe, sessionObs, saveSnapshots, allProfiles, inviteCode, readInvite, inviteStudentId, digest, parentText };

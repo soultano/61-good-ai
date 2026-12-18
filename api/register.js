@@ -1,6 +1,7 @@
 // POST {initData, role, name, grade?, subject?, interests?}
 // Students are active right away; teachers wait for an administrator.
 const { auth, getUser, saveUser, kv, tg, isAdmin, ADMIN_IDS, pub, send, cleanSrc } = require("./_lib");
+const { adoptGuest } = require("./_attend");
 
 const LETTERS = "АБВГДЕЖЗИКЛМНОПРСТ";
 const clean = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -39,6 +40,8 @@ module.exports = async (req, res) => {
   }
   await saveUser(u);
   await kv("SADD", "users", u.id);
+  // Came to a session by QR before registering: those visits become theirs.
+  if (u.role === "student") await adoptGuest(u).catch(() => {});
 
   if (u.status === "pending") {
     await kv("SADD", "pending_teachers", u.id);

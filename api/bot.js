@@ -46,21 +46,27 @@ async function statsText() {
 }
 
 // Reply to a scanned QR code.
-async function checkInText(userId, text, appUrl) {
+// Not registered yet? Still counted: saved as a guest with their Telegram name and username.
+async function checkInText(from, text, appUrl) {
   const open = { reply_markup: { inline_keyboard: [[{ text: "🚀 Открыть 61 GOOD AI", web_app: { url: appUrl } }]] } };
-  const me = await getUser(userId);
-  if (!me) return { text: "Сначала зарегистрируйтесь в 61 GOOD AI, потом отсканируйте QR ещё раз.", ...open };
-  if (me.role !== "student" || me.status !== "active") return { text: "Отмечаться на кружках могут только ученики." };
+  const me = await getUser(from.id);
+  if (me && (me.role !== "student" || me.status !== "active")) return { text: "Отмечаться на занятиях могут только ученики." };
   const c = A.readCode(text);
   if (c.error === "expired") return { text: "⏱ QR-код устарел. Отсканируйте код с экрана учителя ещё раз." };
   if (c.error) return { text: "Не удалось прочитать QR-код. Попробуйте ещё раз." };
   const s = await A.getSess(c.sid);
   if (!A.isOpen(s)) return { text: "Это занятие уже закончилось." };
+  if (!me) {
+    const g = await A.guestCheckIn(from, s);
+    if (g.error === "already") return { text: `Вы уже отмечены на «${s.title}» ✓\n\nЗарегистрируйтесь в 61 GOOD AI, чтобы получать GOOD за занятия.`, ...open };
+    return { text: `✅ Вы отмечены: «${s.title}»\n\nЗарегистрируйтесь в 61 GOOD AI (1 минута), чтобы за следующие занятия получать GOOD-баллы. Это посещение сохранится.\n\nRo‘yxatdan o‘ting — keyingi mashg‘ulotlar uchun GOOD ballar olasiz.`, ...open };
+  }
   const r = await A.checkIn(me, s, "qr");
   if (r.error === "already") return { text: `Вы уже отмечены на «${s.title}» ✓` };
   if (r.error) return { text: "Не получилось отметиться." };
   const total = Number(await kv("GET", `pts:${me.id}`) || 0);
   const lines = [`✅ Отмечено: «${s.title}»`];
+  if (!r.signed) lines.push("Вы не были записаны, теперь записаны ✓");
   if (r.capped) lines.push("Сегодня баллы за посещение уже начислены 3 раза, эта отметка без баллов.");
   else lines.push(`⚡ +${r.pts} GOOD`);
   if (r.streakBonus) lines.push(`🔥 Серия ${r.streak} занятий подряд: +${r.streakBonus} GOOD`);
@@ -127,7 +133,7 @@ module.exports = async (req, res) => {
     } else
     // QR check-in: the phone camera opens t.me/goodaiuz_bot?start=q_<session>_<step>_<sig>.
     if (up.message && /^\/start q_/.test(text)) {
-      await tg("sendMessage", { chat_id: chat, ...(await checkInText(up.message.from.id, text, appUrl)) });
+      await tg("sendMessage", { chat_id: chat, ...(await checkInText(up.message.from, text, appUrl)) });
     } else if (up.message && /^\/start/.test(text)) {
       // First touch wins: remember where this person first came from, until they register.
       const src = cleanSrc(text.slice(6).trim());
